@@ -445,6 +445,25 @@ main{padding-bottom:110px}
 .wk .course .mopts+.mopts{flex-wrap:wrap;align-items:center;gap:6px}
 .wk .course .mopts+.mopts .sub{margin-right:2px!important;flex:none}
 .wk .course .mopts+.mopts button{padding:7px 11px;white-space:nowrap}
+.sat3 h2{font:700 28px/1.1 var(--body);letter-spacing:-.02em;margin:8px 0 2px}
+.me3{display:flex;align-items:center;gap:10px;margin:14px 0 2px;font-size:17px}.me3 .av{width:36px;height:36px;border-radius:50%;background:var(--court);color:var(--ball);display:grid;place-items:center;font:800 17px var(--display)}
+.atiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.atile{border:2px solid var(--line);background:var(--surface);border-radius:16px;padding:12px 14px;min-height:64px;text-align:left;color:var(--ink);display:flex;flex-direction:column;justify-content:center}
+.atile b{font-size:17px}.atile small{font-size:13.5px;color:var(--muted);font-weight:500}
+.atile[aria-pressed="true"]{border-color:var(--court);background:var(--good-soft);box-shadow:inset 0 0 0 1px var(--court)}
+.sh3{font:900 23px var(--display);text-transform:uppercase;letter-spacing:.03em;margin:22px 0 2px}
+.ses3{position:relative;margin:10px 0;border-radius:18px;background:linear-gradient(180deg,#2E7A57,#24684A);color:#fff;padding:14px 12px 14px 58px;overflow:hidden}
+.ses3:before{content:"";position:absolute;inset:8px 8px 8px 46px;border:2px solid rgba(255,255,255,.25);border-radius:4px;pointer-events:none}
+.ses3 .n{position:absolute;left:0;top:0;bottom:0;width:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:rgba(0,0,0,.18)}
+.ses3 .n b{font:900 30px/1 var(--display);color:var(--ball)}.ses3 .n span{font-size:11px;color:#d9efe3}
+.ses3 .t{position:relative;font-size:13px;color:#d9efe3;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.seg3{position:relative;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.seg3 button{border-radius:999px;padding:8px 12px;font-size:15px;font-weight:700;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.28)}
+.seg3 button[aria-pressed="true"]{background:var(--ball);color:var(--ball-ink);border-color:var(--ball)}
+.seg3.side{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:6px}.seg3.side em{grid-column:1/-1;text-transform:uppercase;letter-spacing:.04em;margin:0 0 -2px!important}.seg3.side button{font-size:14.5px;padding:7px 2px!important}.seg3.side em{font-style:normal;font-size:13px;color:#d9efe3;font-weight:700;margin-right:2px}.seg3.side button{padding:7px 2px;text-align:center}
+.seg3.light{margin-top:10px}.seg3.light button{background:var(--surface);color:var(--ink);border:2px solid var(--line)}.seg3.light button[aria-pressed="true"]{background:var(--court);color:#fff;border-color:var(--court)}
+.away3{margin-top:18px}.away3 summary{cursor:pointer;font-size:16px;color:var(--muted)}.away3 summary b{color:var(--ink)}
+.btn.wide{display:block;width:100%;margin-top:18px;font-size:18px;font-weight:800}
 </style>
 <div id="app"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
@@ -566,7 +585,7 @@ function menuStats(oop){
 const setPick=(m,i,v)=>{const a=(m||"").padEnd(S.rounds,"a").split("");a[i]=v;return a.join("").replace(/a+$/,"")};
 const SIDES=[["f","🔥","Forehand side"],["b","🎯","Backhand side"],["e","🤷","Either"]];
 const sideFor=(id,k)=>{const p=pBy(id),r=p&&p.rsvp&&p.rsvp.date===S.date&&p.rsvp.sides,c=r&&r[k];return c&&c!=="-"?c:p&&p.side||""};
-const setSide=(m,i,v)=>{const a=(m||"").padEnd(S.rounds,"-").split("");a[i]=a[i]===v?"-":v;return a.join("").replace(/-+$/,"")};
+const setSide=(m,i,v)=>{const a=(m||"").padEnd(S.rounds,"-").split("");a[i]=v;return a.join("").replace(/-+$/,"")};
 const pairSides=(ids,k)=>{if(ids.length!==2||!ids[0]||!ids[1])return [];const w=ids.map(i=>sideFor(i,k));
   if(w[0]==="b"||w[1]==="f")return w[0]===w[1]?(w[0]==="b"?["b","f"]:["f","b"]):["b","f"];return ["f","b"]}; // forehand = right (deuce) side, backhand = left (ad) side
 const sideTag=c=>c==="f"?'<i class="sd">FH</i>':c==="b"?'<i class="sd">BH</i>':'';
@@ -1380,17 +1399,27 @@ function vQuiz(){
       '<p class="status-tag" style="margin-top:10px">Who are you?</p>'+namePicker("qzname",z.a)+
       '<div class="qopts" style="margin-top:10px">'+POLL_NOW.filter(o=>REASON[o[0]]).map(o=>'<button class="qopt" aria-pressed="'+(pk===o[0])+'" data-act="qzwk" data-v="'+o[0]+'"><span class="qi">'+o[1]+'</span><span>'+esc(REASON[o[0]][1].replace(/^./,c=>c.toUpperCase()))+'</span></button>').join("")+'</div>'+
       '<div class="row" style="margin-top:14px"><button class="btn clay" data-act="qzavaildone">🚪 Drop out</button></div></section>';
-    return '<section class="quiz wk"><div class="row spread"><div class="eyebrow" style="color:var(--muted)">20 seconds</div><button class="btn small ghost" data-act="qzaway0">← Back</button></div><h2>📅 This Saturday</h2>'+
-      '<p class="sub"><b style="color:var(--ink)">'+esc(when())+'</b>'+(wx()?' · '+esc(wx().text):'')+'</p>'+
-      (wx()?'<p class="kit"><b>Kit check:</b> '+esc(kit((S.forecasts||{})[S.date]))+'</p>':'')+
-      '<p class="status-tag" style="margin-top:10px">Who are you?</p>'+namePicker("qzname",z.a)+
-      '<div class="qopts" style="margin-top:10px">'+POLL_NOW.filter(o=>!REASON[o[0]]).map(o=>'<button class="qopt" aria-pressed="'+(pk===o[0])+'" data-act="qzwk" data-v="'+o[0]+'"><span class="qi">'+o[1]+'</span><span>'+esc(pollOpt(o,true).replace(/^\S+ /,""))+'</span></button>').join("")+
-        (()=>{const isOut=!!(pk&&REASON[pk]),open=z.outOpen||isOut;return '<button class="qopt" aria-pressed="'+isOut+'" aria-expanded="'+!!open+'" data-act="qzout"><span class="qi">👎</span><span>I\'m out this week</span><span style="margin-left:auto">'+(open?'▴':'▾')+'</span></button>'+
-          (open?'<div class="qopts outr">'+POLL_NOW.filter(o=>REASON[o[0]]).map(o=>'<button class="qopt" aria-pressed="'+(pk===o[0])+'" data-act="qzwk" data-v="'+o[0]+'"><span class="qi">'+o[1]+'</span><span>'+esc(o[2].replace(/^Out – /,"").replace(/^./,c=>c.toUpperCase()))+'</span></button>').join("")+'</div>':'')})()+'</div>'+
-      '<p class="sub" style="margin-top:14px"><b style="color:var(--ink)">What would you like to play?</b> Pick for each session – or leave it on Happy with anything.</p>'+
-      (r.v==="yes"&&!z.a.pid?'<div class="menuserved" style="margin-top:8px">👆 Type and tap your name at the top first – then your session choices appear here</div>':r.v==="yes"?menuPicker("qzmenu",z.a.g,r.menu,"",z.a.side,r.sides):'<div class="menuserved" style="margin-top:8px">👆 Tap <b>👍 I\'m in</b> or <b>☀️ + warm-up</b> above and your session choices open here</div>')+
-      '<details style="margin-top:14px"'+((z.a.away||[]).length?' open':'')+'><summary class="sub"><b style="color:var(--ink)">✈️ Away for a while?</b> Add the dates and we won\'t chase you.</summary>'+awayForm("qzaw",z.a.away)+'<div class="row" style="margin-top:8px"><button class="btn ghost small" data-act="qzawadd">Add these dates</button></div></details>'+
-      '<div class="row" style="margin-top:14px"><button class="btn ball" data-act="qzavaildone">Done →</button></div></section>';
+    { // "This Saturday" – answer tiles, then each session as a mini court
+    const p0=pBy(z.a.pid),isOut=!!(pk&&REASON[pk]),open=z.outOpen||isOut,g=z.a.g;
+    const tile=(v,t,sub,on,act)=>'<button class="atile" aria-pressed="'+on+'" data-act="'+(act||"qzwk")+'"'+(act?'':' data-v="'+v+'"')+'><b>'+t+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</button>';
+    const short=k=>k==="x"?"Mixed":k==="d"?(g==="m"?"Men's doubles":"Ladies' doubles"):k==="s"?"Singles":"Any";
+    let h='<section class="quiz wk sat3"><div class="row spread"><button class="lnk2" data-act="qzaway0">← Back</button><span class="sub">20 seconds</span></div>'+
+      '<h2>This Saturday</h2><p class="sub">'+esc(when())+(wx()?' · '+esc(wx().text):'')+'</p>';
+    h+=p0?'<div class="me3"><span class="av">'+esc(first(p0.id)[0])+'</span><b>'+esc(first(p0.id))+'</b>'+(phoneOwner()===p0.id?'<span class="sub">· this phone</span>':'<button class="lnk2" data-act="npchange">Not you?</button>')+'</div>':'<p class="status-tag" style="margin-top:12px">Who are you?</p>'+namePicker("qzname",z.a);
+    h+='<div class="atiles">'+tile("in","I'm in","",pk==="in")+tile("warm","In + warm-up",S.warmup.on?"from "+hhmm(mins(S.warmup.start)):"",pk==="warm")+tile("reserve","Reserve","call me if you're short",pk==="reserve")+tile("","I'm out","this week",isOut,"qzout")+'</div>';
+    if(open)h+='<div class="seg3 light">'+POLL_NOW.filter(o=>REASON[o[0]]).map(o=>'<button aria-pressed="'+(pk===o[0])+'" data-act="qzwk" data-v="'+o[0]+'">'+esc(o[2].replace(/^Out – /,"").replace(/^./,c=>c.toUpperCase()))+'</button>').join("")+'</div>';
+    if(r.v==="yes"){
+      h+='<h3 class="sh3">Your sessions</h3>';
+      if(!p0)h+='<p class="sub">Tap your name above first – then your sessions appear here.</p>';
+      else if(!g)h+=menuPicker("qzmenu","",r.menu,"",z.a.side,r.sides);
+      else{h+='<p class="sub">Pick what you\'d like – or leave it on Any.</p>'+Array.from({length:S.rounds},(_,i)=>{const m=(r.menu||"")[i]||"a",sc=(r.sides||"")[i],sd=sc&&sc!=="-"?sc:(z.a.side||"");
+        return '<div class="ses3"><div class="n"><b>'+(i+1)+'</b><span>'+(t=>((Math.floor(t/60)+11)%12+1)+":"+String(t%60).padStart(2,"0"))(mins(S.start)+i*S.roundMins)+'</span></div><div class="t">Session '+(i+1)+' · '+roundTime(i)+'</div>'+
+          '<div class="seg3">'+["x","d","s","a"].map(k=>'<button aria-pressed="'+(m===k)+'" data-act="qzmenu" data-i="'+i+'" data-v="'+k+'">'+short(k)+'</button>').join("")+'</div>'+
+          (m!=="s"?'<div class="seg3 side"><em>Side</em>'+SIDES.map(([k,,l])=>'<button aria-pressed="'+(sd===k)+'" data-act="qzmenu" data-i="'+i+'" data-side="'+k+'">'+l.replace(" side","")+'</button>').join("")+'</div>':'')+'</div>'}).join("")}
+    }
+    h+='<details class="away3"'+((z.a.away||[]).length?' open':'')+'><summary><b>Away for a while?</b> Add your dates</summary>'+awayForm("qzaw",z.a.away)+'<div class="row" style="margin-top:8px"><button class="btn ghost small" data-act="qzawadd">Add these dates</button></div></details>'+
+      '<button class="btn y wide" data-act="qzavaildone">Save</button></section>';
+    return h;}
   }
   if(z.step>=QUIZ.length){
     const a=z.a,pr=persona(a);
