@@ -687,6 +687,9 @@ function vToday(){
   if(!oop){html+='<div class="card empty-note">'+(PUBLIC?'The order of play is posted here on Friday 🎾':'Mark at least 4 players as <b>In</b> to make the order of play.')+'</div>'}
   else{
     const lr=liveRound();let k=0;
+    const wg=S.warmup.on?warmGroups():[];
+    if(wg.length)html+='<article class="round"><div class="rhead"><span class="rn">Triples warm-up</span><span class="t">'+hhmm(mins(S.warmup.start))+'–'+hhmm(mins(S.warmup.end))+'</span></div>'+
+      wg.map((gr,ci)=>'<div class="match"><div class="cn">COURT<b>'+(ci+1)+'</b></div><div class="teams"><span class="kind">☀️ '+(gr.length===3?'Triples':gr.length===2?'Rally':gr.length+' players')+'</span><div class="team">'+gr.map(id=>esc(nm(id))).join(", ")+'</div></div><span></span></div>').join("")+'</article>';
     oop.rounds.forEach((rd,ri)=>{
       html+='<article class="round'+(ri===lr?' now':'')+'"><div class="rhead"><span class="rn">'+course(ri)[0]+' '+(ri<COURSES.length?course(ri)[1]:'Round '+(ri+1))+'</span><span class="row" style="gap:8px">'+(ri===lr?'<span class="live">ON NOW</span>':'')+'<span class="t">'+roundTime(ri)+'</span></span></div>';
       rd.courts.forEach((c,ci)=>{
@@ -820,13 +823,24 @@ function myLadder(tot,today){
   }
   return h;
 }
+/* triples warm-up 1:30: groups of three (a four where the numbers don't divide), levels mixed on each court */
+function warmGroups(){
+  const ids=S.players.filter(p=>p.status==="in"&&p.warmup&&!p.removed).map(p=>p.id);const n=ids.length;if(!n)return [];
+  const sizes=n<=3?[n]:n%3===0?Array(n/3).fill(3):n%3===1?Array((n-4)/3).fill(3).concat(4):n===5?[3,2]:Array((n-8)/3).fill(3).concat([4,4]);
+  if(sizes.length>S.courts){const C=S.courts;sizes.length=0;for(let c=0;c<C;c++)sizes.push(Math.floor(n/C)+(c<n%C?1:0))} // more groups than courts: share everyone out evenly
+  const r=rng(hash("warm#"+S.date+"#"+S.shuffle+"#"+ids.join(",")));
+  const byLvl=shuffle(ids.slice(),r).sort((a,b)=>(pBy(b).level||3)-(pBy(a).level||3));
+  const g=sizes.map(()=>[]);let i=0,dir=1,c=0;
+  for(const id of byLvl){while(g[c].length>=sizes[c]){c+=dir;if(c<0||c>=g.length){dir=-dir;c+=dir}}g[c].push(id);c+=dir;if(c<0||c>=g.length){dir=-dir;c+=dir}}
+  return g.filter(x=>x.length);
+}
 function waOOP(){
   const oop=shownOOP();const h=headcount();const L=[];
   L.push("🎾 *"+S.club.toUpperCase()+" SATURDAY SMASH* 🎾");
   L.push(fmtD(S.date)+" · "+hhmm(mins(S.start))+"–"+hhmm(mins(S.start)+S.rounds*S.roundMins)+" · "+h.n+" players · "+(oop?oop.rounds[0].courts.length:h.full)+" court"+((oop?oop.rounds[0].courts.length:h.full)===1?"":"s"));
   if(wx())L.push("Forecast: "+wx().text);
   const warm=S.players.filter(p=>p.status==="in"&&p.warmup);
-  if(S.warmup.on&&warm.length)L.push("","☀️ *Triples warm-up "+hhmm(mins(S.warmup.start))+"–"+hhmm(mins(S.warmup.end))+":* "+warm.map(p=>first(p.id)).join(", "));
+  if(S.warmup.on&&warm.length){L.push("","☀️ *Triples warm-up "+hhmm(mins(S.warmup.start))+"–"+hhmm(mins(S.warmup.end))+"*");warmGroups().forEach((gr,ci)=>L.push("C"+(ci+1)+": "+gr.map(first).join(", ")))}
   if(oop)oop.rounds.forEach((rd,ri)=>{
     L.push("","*"+course(ri)[0]+" "+(ri<COURSES.length?course(ri)[1]:"Round "+(ri+1))+" · "+hhmm(mins(S.start)+ri*S.roundMins)+"*");
     rd.courts.forEach((c,ci)=>{const kl=kindLabel(c);const tm=ids=>{const ps=pairSides(ids,ri);return ids.map((i,j)=>(nm(i)||"OPEN")+(ps[j]?" ("+(ps[j]==="f"?"FH":"BH")+")":"")).join(" & ")};L.push("C"+(ci+1)+(kl?" "+kl[0]:"")+": "+tm(c.a)+"  v  "+tm(c.b))});
