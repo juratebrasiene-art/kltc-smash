@@ -1087,7 +1087,7 @@ const DB={url:"https://dpglrbalafiriijbwxxn.supabase.co/rest/v1/cards",key:"sb_p
 
 
 /* ---------- 🔔 phone notifications (players' app; web push via the database) ---------- */
-const PUSH_READY=false; // switched on once the database side is live
+const PUSH_READY=true; // switched on once the database side is live
 const VAPID_PUBLIC="BKYiwRr7qkt2jEenCee2cWsgSJGsBDVV_UdAdqLx0Tp3V-VBfypoNXL3Dmg0lD2f7keT8X8h3qIy2hD1ZZ7Pe7k";
 const PUSH_TOPICS=[["monday","🎾","Monday: are you in this Saturday?"],["needed","🙋","A spot opens and you could play"],["oop","📋","The order of play is out"],["results","🏆","Saturday results and the Congrats wall"],["myresult","📈","My own result and ladder place (only me)"],["chat","💬","New chat messages"],["approved","✅","My phone is approved"]];
 const PUSH_ADMIN=[["a_dropout","👎","Someone drops out"],["a_checkin","👍","Someone says in or reserve"],["a_newphone","🔒","A new phone to approve"],["a_card","🎴","A new player card"],["a_short","⚠️","Friday: short of players"],["a_monday","📲","Monday: time to send the roll call"]];
