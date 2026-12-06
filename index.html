@@ -643,7 +643,9 @@ function vToday(){
   const h=headcount();const oop=shownOOP();const last=S.history.length?S.history.slice().sort((a,b)=>a.date<b.date?1:-1)[0]:null;
   const warm=S.players.filter(p=>p.status==="in"&&p.warmup);
   const resv=live().filter(p=>p.status==="reserve"&&!rsvp(p)); // not answered yet (🙋 reserves have answered)
-  let html='<section class="card weekbox"><div><div class="eyebrow">Every week</div><h2>📅 Are you in this Saturday?</h2><p class="sub">'+esc(when())+' – 20 seconds: in or out, warm-up and what you\'d like to play.</p></div><div class="row"><button class="btn ball" data-act="qzavail">Tell us →</button><button class="btn ghost" data-act="qzdrop">🚪 Drop out</button></div></section>';
+  const passed=canEdit&&Date.now()>sessionEnd().getTime()+2*3600e3; // Saturday is over and nobody pressed Finish the day yet
+  let html=passed?'<section class="card pend"><h2>'+fmtD(S.date)+' is over</h2><p class="mybig-sub">Press <b>Finish the day</b> to save the results and move to '+fmtD(iso(new Date(dOf(S.date).getTime()+7*864e5)))+'. No tennis that day? Skip it instead.</p><div class="row" style="margin-top:12px"><button class="btn ball" data-act="finishask">Finish the day</button><button class="btn ghost" data-act="skipweek">No session – skip to next Saturday</button></div></section>':'';
+  html+='<section class="card weekbox"><div><div class="eyebrow">Every week</div><h2>📅 Are you in this Saturday?</h2><p class="sub">'+esc(when())+' – 20 seconds: in or out, warm-up and what you\'d like to play.</p></div><div class="row"><button class="btn ball" data-act="qzavail">Tell us →</button><button class="btn ghost" data-act="qzdrop">🚪 Drop out</button></div></section>';
   if(last&&last.potd){html+='<div class="potd"><div class="crown">👑</div><div><div class="eyebrow">Last time · '+fmtD(last.date)+'</div><h3>'+esc(nm(last.potd))+'</h3><p>Player of the day'+(last.heroes.length?' · 🦸 Hero: '+esc(last.heroes.map(nm).join(", ")):'')+'</p></div></div>'}
   const w=wx();
   if(w){const f=(S.forecasts||{})[S.date]||S.forecast;
@@ -1813,6 +1815,7 @@ document.addEventListener("click",e=>{
     case "pawdel":mutate(s=>{const p=pBy(id);p.away.splice(+t.dataset.i,1);if(!awayOn(p,s.date)&&p.status==="out")p.status="in"});break;
     case "finishask":ui.sheet={type:"finish"};render();break;
     case "finish":finishDay();break;
+    case "skipweek":mutate(s=>{s.date=iso(new Date(dOf(s.date).getTime()+7*864e5));s.oop=null;s.shuffle=0;s.players.forEach(p=>{if(!p.removed){p.status=awayOn(p,s.date)?"out":"reserve";delete p.heroDate;delete p.rsvp}})});toast("Moved to "+fmtD(S.date));break;
     case "toggle":mutate(s=>{if(t.dataset.k==="wu.on")s.warmup.on=!s.warmup.on;else s.challenges=!s.challenges});break;
   }
 });
