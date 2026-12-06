@@ -422,6 +422,7 @@ input.csc::placeholder{color:#7d8a6a}
 .qopt[aria-pressed="true"]{background:var(--good-soft)}
 .miniball{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ECF87A,var(--ball) 55%,#BFD62A);position:relative;overflow:hidden;flex:none}.miniball:before,.miniball:after{content:"";position:absolute;width:140%;height:140%;border:3px solid #fff;border-radius:50%}.miniball:before{left:-115%;top:-20%}.miniball:after{right:-115%;top:-20%}
 .wxi{color:var(--court)}
+.awayf{display:grid;gap:12px}.awayf .f{font-size:15px;color:var(--ink);font-weight:600}.awayf .dmy{gap:8px}.awayf .dmy select{flex:1 1 0;min-width:72px;font-size:16px;padding:10px 8px;min-height:46px}.awayf .dmy select:first-child{flex:.8 1 0}.awayf .dmy select:last-child{flex:1.1 1 0}.awayf input{font-size:16px;min-height:46px}
 </style>
 <div id="app"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
@@ -1782,7 +1783,7 @@ function satOptions(cur){ // Session date: pick a Saturday, shown the British wa
   return out.map(v=>'<option value="'+v+'"'+(v===cur?' selected':'')+'>'+esc(fmtD(v))+' '+v.slice(0,4)+'</option>').join("");
 }
 function awayForm(prefix,list){
-  return '<div class="grid2" style="margin-top:8px"><label class="f">From'+dmyPicker(prefix+'-from')+'</label><label class="f">To'+dmyPicker(prefix+'-to')+'</label>'+
+  return '<div class="awayf" style="margin-top:8px"><label class="f">From'+dmyPicker(prefix+'-from')+'</label><label class="f">To'+dmyPicker(prefix+'-to')+'</label>'+
     '<label class="f">Why (optional)<input type="text" id="'+prefix+'-note" maxlength="60" placeholder="Holiday, injury, busy months…"></label></div>'+
     (list&&list.length?'<div class="pmeta" style="margin-top:8px">'+list.map((a,i)=>'<span class="badge">✈️ '+esc(fmtRange(a))+(a.note?' · '+esc(a.note):'')+' <button class="x" style="font-size:14px;padding:0 2px" data-act="'+prefix+'del" data-i="'+i+'" data-id="'+(ui.sheet&&ui.sheet.id||"")+'" aria-label="Remove dates">×</button></span>').join("")+'</div>':'');
 }
