@@ -423,6 +423,28 @@ input.csc::placeholder{color:#7d8a6a}
 .miniball{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ECF87A,var(--ball) 55%,#BFD62A);position:relative;overflow:hidden;flex:none}.miniball:before,.miniball:after{content:"";position:absolute;width:140%;height:140%;border:3px solid #fff;border-radius:50%}.miniball:before{left:-115%;top:-20%}.miniball:after{right:-115%;top:-20%}
 .wxi{color:var(--court)}
 .awayf{display:grid;gap:12px}.awayf .f{font-size:15px;color:var(--ink);font-weight:600}.awayf .dmy{gap:8px}.awayf .dmy select{flex:1 1 0;min-width:72px;font-size:16px;padding:10px 8px;min-height:46px}.awayf .dmy select:first-child{flex:.8 1 0}.awayf .dmy select:last-child{flex:1.1 1 0}.awayf input{font-size:16px;min-height:46px}
+
+/* ---------- older-friendly (6 Dec): bottom tab bar, nothing smaller than ~15px, big choices ---------- */
+.tabs{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);border-bottom:0;padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -4px 16px rgba(20,36,29,.06)}
+.tabs .col{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;overflow:visible;max-width:760px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px 8px;font-size:14px;font-weight:600;color:var(--muted);border-bottom:0;border-top:3px solid transparent;white-space:nowrap;position:relative}
+.tab[aria-selected="true"]{color:var(--court);border-top-color:var(--court);border-bottom:0}
+.tab .dot{position:absolute;top:4px;left:calc(50% + 6px);margin:0}
+.tabs .save{display:none}
+main{padding-bottom:110px}
+.morebtn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:64px;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:12px 16px;text-align:left;color:var(--ink)}
+.morebtn b{font-size:18px}.morebtn span{font-size:15px;color:var(--muted)}
+.helpbtn{font-size:16px;padding:8px 20px;border-width:2px}
+.adminchip{font-size:15px;padding:7px 14px}
+.trip2 span,.nums span,.rtile span,.mypos2>span,.mypos2 .chip2{font-size:15px}
+.sboard span{font-size:13px}.ck{font-size:13px}
+.court2 .sd{font-size:13px}.court2 .tm{font-size:17px}
+.badge{font-size:14px;padding:3px 10px}
+.rest2,.note,.sub,.pts-t span,.cmpb{font-size:15px}
+.eyebrow{font-size:13px}
+.wk .course .mopts+.mopts{flex-wrap:wrap;align-items:center;gap:6px}
+.wk .course .mopts+.mopts .sub{margin-right:2px!important;flex:none}
+.wk .course .mopts+.mopts button{padding:7px 11px;white-space:nowrap}
 </style>
 <div id="app"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
@@ -676,15 +698,15 @@ function render(){
   else if(now<st.getTime()){const d=st.getTime()-now,dd=Math.floor(d/864e5),hh=Math.floor(d%864e5/36e5),mm=Math.floor(d%36e5/6e4);
     when='<span class="chip ball">First ball in <span class="digits">'+(dd?dd+"d ":"")+hh+"h "+(dd?"":mm+"m")+'</span></span>'}
   else when='<span class="chip ball">Played – '+(canEdit?'finish the day for the ladder':'scores coming')+'</span>';
-  const unread=chatUnread();const tabs=[["today","Saturday"],["chat","Chat"+(unread?' <span class="dot">'+unread+'</span>':"")],["quiz","My card"],["cards","Cards"],["players","Players"],["ladder",canEdit?"Ladder":"Congrats"]].concat(canEdit?[["dash","Squad"],["share","Send"]]:[]);
+  const unread=chatUnread();const tabs=[["today","Saturday"],["chat","Chat"+(unread?' <span class="dot">'+unread+'</span>':"")],["players","Players"],["cards","Cards"],["quiz","My card"]].concat(canEdit?[["more","More"]]:[]);
   app.innerHTML=
   '<header class="band gut"><div class="col"><div class="hdrow">'+LOGO+'<div class="brand2"><span class="s">Saturday</span><span class="m">Smash</span></div>'+
     '<div class="when2"><b>'+fmtD(S.date)+'</b>'+hhmm(mins(S.start))+'–'+hhmm(mins(S.start)+S.rounds*S.roundMins)+'</div></div>'+
     '<div class="board">'+(lr>=0||now>=st.getTime()?when:'')+'<button class="helpbtn" data-act="help">Help</button>'+(canEdit&&!PUBLIC?'<span class="adminchip">🔒 Admin view</span>':PUBLIC&&ADMIN_PIDS.includes(meId())&&myPhoneOk()?'<a class="adminchip" style="text-decoration:none" href="https://claude.ai/artifact/U61HsJerQfkcQrnx6FDvpw" target="_blank" rel="noopener">🔒 Admin – open admin view</a>':'')+'</div>'+
   '</div></header>'+
-  '<nav class="tabs gut" aria-label="Sections"><div class="col">'+tabs.map(([k,l])=>'<button class="tab" role="tab" aria-selected="'+(ui.tab===k)+'" data-act="tab" data-k="'+k+'">'+l+'</button>').join("")+
+  '<nav class="tabs gut" aria-label="Sections"><div class="col">'+tabs.map(([k,l])=>'<button class="tab" role="tab" aria-selected="'+(ui.tab===k||(k==="more"&&["ladder","dash","share"].includes(ui.tab)))+'" data-act="tab" data-k="'+k+'">'+(TABICON[k]||"")+'<span>'+l+'</span></button>').join("")+
     '<span class="save" id="savestate">'+esc(ui.save||(PUBLIC?"":canEdit?(preview?"Preview – not saved":""):"View only"))+'</span></div></nav>'+
-  '<main class="gut"><div class="col stack">'+({today:()=>ui.quiz&&ui.quiz.mode==="avail"?vQuiz():vToday(),quiz:vQuiz,chat:vChat,cards:vCards,dash:vDash,players:vPlayers,ladder:vLadder,share:vShare}[ui.tab]||vToday)()+'</div></main>'+
+  '<main class="gut"><div class="col stack">'+({today:()=>ui.quiz&&ui.quiz.mode==="avail"?vQuiz():vToday(),quiz:vQuiz,chat:vChat,cards:vCards,dash:vDash,players:vPlayers,ladder:vLadder,share:vShare,more:vMore}[ui.tab]||vToday)()+'</div></main>'+
   (ui.sheet?vSheet():"")+'<div id="toastbox"></div>';
   renderToast();ui.flip=false;calm();applySearch();
   if(ui.tab==="chat")afterChat();
@@ -702,6 +724,14 @@ function calm(){
 const searchBox=(k,t)=>'<input type="search" class="srch" data-k="'+k+'" data-t="'+t+'" value="'+esc((ui.srch||{})[k]||"")+'" placeholder="🔎 Search a name" aria-label="Search a name" autocomplete="off">';
 function applySearch(){document.querySelectorAll("input.srch").forEach(inp=>{const q=inp.value.trim().toLowerCase();
   document.querySelectorAll(inp.dataset.t).forEach(el=>{const n=el.dataset.n||"";el.hidden=!!q&&!(n.startsWith(q)||n.split(/\s+/).some(w=>w.startsWith(q)))})})}
+const ic=p=>'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const TABICON={today:ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),chat:ic('<path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),
+  players:ic('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),cards:ic('<rect x="3" y="6" width="12" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/>'),
+  quiz:ic('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'),more:ic('<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>')};
+function vMore(){
+  const b=(k,t,d)=>'<button class="morebtn" data-act="tab" data-k="'+k+'"><b>'+t+'</b><span>'+d+'</span></button>';
+  return '<section class="card"><h2>More</h2><div class="nlist" style="margin-top:12px">'+b("ladder","Ladder","Full season table and the Congrats wall")+b("dash","Squad","What the squad told us in their cards")+b("share","Send","Ready-made WhatsApp messages")+'<button class="morebtn" data-act="help"><b>Help</b><span>How Saturday Smash works</span></button></div></section>';
+}
 function renderToast(){const b=$("#toastbox");if(b)b.innerHTML=ui.toast?'<div class="toast" role="status">'+esc(ui.toast)+'</div>':""}
 
 function vToday(){
@@ -785,7 +815,7 @@ function vSettings(){
   '<label class="f" style="margin-top:12px">Link to this page (goes in the WhatsApp message)<input type="url" id="set-link" value="'+esc(S.link)+'" placeholder="https://claude.ai/…" data-act="set" data-k="link"></label></details>';
 }
 function vPlayers(){
-  if(!canEdit){const tot=season();return myLadder(tot,dayResults(S.oop,S.date))+pointsCard(false)+squadCompare(tot)}
+  if(!canEdit){const tot=season();return myLadder(tot,dayResults(S.oop,S.date))+pointsCard(false)+squadCompare(tot)+congratsWall()}
   const tot=season();
   const order={in:0,reserve:1,out:2};
   const ravg=p=>{const r=[p.rankN,p.rankV].filter(Boolean);return r.length?r.reduce((x,y)=>x+y)/r.length:9};
