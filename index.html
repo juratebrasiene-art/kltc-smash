@@ -474,6 +474,7 @@ input.csc::placeholder{color:#b9c79a;opacity:1}
 .wonc{position:absolute;right:12px;z-index:2;font-style:normal;font-size:13px;font-weight:900;letter-spacing:.06em;background:var(--ball);color:var(--ball-ink);border-radius:7px;padding:3px 9px}.wonc.t{top:calc(50% - 34px)}.wonc.b{top:calc(50% + 10px)}
 [aria-pressed="true"].btn.ghost{background:var(--court);color:#fff;border-color:var(--court)}
 body.t7 [data-act=tab]{font-size:11.5px;letter-spacing:-.01em}
+.gsc{position:absolute;right:12px;z-index:2;min-width:40px;text-align:center;border:0;border-radius:8px;background:#16241D;color:#cfd6c9;font:900 22px/1 var(--display);padding:5px 8px}.gsc.t{top:calc(50% - 38px)}.gsc.b{top:calc(50% + 8px)}.gsc.w{background:var(--ball);color:var(--ball-ink)}
 .note-ok{background:var(--good-soft);border-radius:12px;padding:12px}
 </style>
 <div id="app"></div>
@@ -849,13 +850,14 @@ function vToday0(){
     oop.rounds.forEach((rd,ri)=>{
       html+='<article class="ses2'+(ri===lr?' now':'')+'"><div class="sesh"><b>'+(ri<COURSES.length?course(ri)[1]:'Session '+(ri+1))+'</b><span>'+(ri===lr?'<span class="live">ON NOW</span> ':'')+roundTime(ri)+'</span></div>';
       rd.courts.forEach((c,ci)=>{
-        const rp0=S.oop?courtReport(ri,ci,c):null,sc=parseScore(c.score)||(S.oop?reportedScore(ri,ci,c):null);const aw=sc&&sc[0]>sc[1],bw=sc&&sc[1]>sc[0];
+        const gs=parseScore(c.score),rp0=S.oop?courtReport(ri,ci,c):null,sc=parseScore(c.score)||(S.oop?reportedScore(ri,ci,c):null);const aw=sc&&sc[0]>sc[1],bw=sc&&sc[1]>sc[0];
         const team=(ids,side)=>{const ps=pairSides(ids,ri);return ids.map((id,j)=>id?'<span class="'+(id===meId()&&PUBLIC?'me2':'')+'">'+esc(first(id))+'</span>'+(isHero(pBy(id))?' <em class="hero2t">hero</em>':'')+sideTag(ps[j]):'<button class="open" style="border:0;background:none;padding:0" data-act="fill" data-r="'+ri+'" data-c="'+ci+'" data-s="'+side+'" data-j="'+j+'">Open spot – tap to fill</button>').join(" & ")};
         const d=ui.flip?' flip" style="animation-delay:'+(k++*45)+'ms':'';
         const kl=kindLabel(c);
         html+='<div class="court2'+d+'"><div class="cn2">'+(ci+1)+'</div><div class="cbody">'+(kl?'<div class="ck">'+esc(kl[1])+'</div>':'')+'<div class="tm'+(aw?' win':'')+'">'+team(c.a,"a")+'</div><div class="tm b'+(bw?' win':'')+'">'+team(c.b,"b")+'</div></div>'+((aw||bw)&&!parseScore(c.score)?'<em class="wonc '+(aw?'t':'b')+'">WON</em>':'')+
-          (S.oop&&canEdit&&!(rp0&&!rp0.disputed&&rp0.a!=='draw'&&!c.score)?'<input class="score csc" id="sc-'+ri+'-'+ci+'" type="text" inputmode="numeric" placeholder="'+(rp0?(rp0.disputed?'?':rp0.a==='draw'?'D':''):'–')+'" aria-label="Score round '+(ri+1)+' court '+(ci+1)+'" value="'+esc(c.score)+'" data-act="score" data-r="'+ri+'" data-c="'+ci+'">':
-            (c.score?'<span class="csc">'+esc(c.score)+'</span>':rp0&&(rp0.disputed||rp0.a==='draw')?'<span class="csc">'+(rp0.disputed?'?':rp0.a==='draw'?'Draw':'')+'</span>':''))+'</div>';
+          (gs&&!(canEdit&&ui.scEdit===ri+'-'+ci)?['a','b'].map((k,j)=>'<'+(S.oop&&canEdit?'button data-act="scedit" data-r="'+ri+'" data-c="'+ci+'" aria-label="Change score"':'span')+' class="gsc '+(j?'b':'t')+((j?bw:aw)?' w':'')+'">'+gs[j]+'</'+(S.oop&&canEdit?'button':'span')+'>').join(""):
+          S.oop&&canEdit&&!(rp0&&!rp0.disputed&&rp0.a!=='draw'&&!c.score)?'<input class="score csc" id="sc-'+ri+'-'+ci+'" type="text" inputmode="numeric" placeholder="'+(rp0?(rp0.disputed?'?':rp0.a==='draw'?'D':''):'–')+'" aria-label="Score round '+(ri+1)+' court '+(ci+1)+'" value="'+esc(c.score)+'" data-act="score" data-r="'+ri+'" data-c="'+ci+'">':
+            (rp0&&(rp0.disputed||rp0.a==='draw')?'<span class="csc">'+(rp0.disputed?'?':rp0.a==='draw'?'Draw':'')+'</span>':''))+'</div>';
       });
       if(rd.rest.length)html+='<p class="rest2">Sitting out: '+rd.rest.map(id=>esc(first(id))).join(", ")+' – back next session</p>';
       if(S.challenges)html+='<p class="rest2"><b>Challenge:</b> '+questFor(ri).replace(/<\/?b>/g,"")+'</p>';
@@ -2008,6 +2010,7 @@ document.addEventListener("click",e=>{
   if(a==="pushon"){pushOn();return}
   if(a==="pushoff"){pushOff();return}
   if(a==="pushtopic"){pushToggle(t.dataset.k);return}
+  if(a==="scedit"){ui.scEdit=t.dataset.r+"-"+t.dataset.c;render();const el=$("#sc-"+t.dataset.r+"-"+t.dataset.c);if(el){el.focus();el.select()}return}
   if(a==="claim"){claimMe(t.dataset.id);return}
   if(a==="resrep"){sendResult(+t.dataset.r,+t.dataset.c,t.dataset.v);return}
   if(a==="resok"){toast("Thanks!");return}
@@ -2093,7 +2096,7 @@ document.addEventListener("change",e=>{
     const d=g("d"),m=g("m"),y=g("y");if(h)h.value=d&&m&&y?y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0"):"";return}
   if(!canEdit||!t.dataset)return;
   if(t.dataset.act==="pphone"){const ok=setPhone(t.dataset.id,t.value.trim().slice(0,20));toast(ok?"Number saved on this device only":"This browser won't store numbers – use Copy instead");render();return}
-  if(t.dataset.act==="score"){const r=+t.dataset.r,c=+t.dataset.c,v=t.value.trim();
+  if(t.dataset.act==="score"){const r=+t.dataset.r,c=+t.dataset.c,v=t.value.trim();ui.scEdit=null;
     mutate(s=>{s.oop.rounds[r].courts[c].score=v});
     const sc=parseScore(v);if(sc&&sc[0]!==sc[1])toast("🎾 Nice – ladder updated");return}
   if(t.dataset.act==="set"){const k=t.dataset.k,v=t.value;
