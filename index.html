@@ -849,7 +849,7 @@ function vToday(){
         const d=ui.flip?' flip" style="animation-delay:'+(k++*45)+'ms':'';
         const kl=kindLabel(c);
         html+='<div class="court2'+d+'"><div class="cn2">'+(ci+1)+'</div><div class="cbody">'+(kl?'<div class="ck">'+esc(kl[1])+'</div>':'')+'<div class="tm'+(aw?' win':'')+'">'+team(c.a,"a")+'</div><div class="tm b'+(bw?' win':'')+'">'+team(c.b,"b")+'</div></div>'+
-          (S.oop&&canEdit?'<input class="score csc" id="sc-'+ri+'-'+ci+'" type="text" inputmode="numeric" placeholder="'+(rp0?(rp0.disputed?'?':rp0.a==='draw'?'D':'✓'):'6-4')+'" aria-label="Score round '+(ri+1)+' court '+(ci+1)+'" value="'+esc(c.score)+'" data-act="score" data-r="'+ri+'" data-c="'+ci+'">':
+          (S.oop&&canEdit?'<input class="score csc" id="sc-'+ri+'-'+ci+'" type="text" inputmode="numeric" placeholder="'+(rp0?(rp0.disputed?'?':rp0.a==='draw'?'D':'✓'):'–')+'" aria-label="Score round '+(ri+1)+' court '+(ci+1)+'" value="'+esc(c.score)+'" data-act="score" data-r="'+ri+'" data-c="'+ci+'">':
             (c.score?'<span class="csc">'+esc(c.score)+'</span>':rp0?'<span class="csc">'+(rp0.disputed?'?':rp0.a==='draw'?'Draw':'✓')+'</span>':''))+'</div>';
       });
       if(rd.rest.length)html+='<p class="rest2">Sitting out: '+rd.rest.map(id=>esc(first(id))).join(", ")+' – back next session</p>';
