@@ -728,7 +728,7 @@ function render(){
   if(lr>=0)when='<span class="chip ball"><span class="digits">ON NOW</span> Round '+(lr+1)+'</span>';
   else if(now<st.getTime()){const d=st.getTime()-now,dd=Math.floor(d/864e5),hh=Math.floor(d%864e5/36e5),mm=Math.floor(d%36e5/6e4);
     when='<span class="chip ball">First ball in <span class="digits">'+(dd?dd+"d ":"")+hh+"h "+(dd?"":mm+"m")+'</span></span>'}
-  else when='<span class="chip ball">Played – '+(canEdit?'finish the day for the ladder':'scores coming')+'</span>';
+  else when='<span class="chip ball">Played – '+(canEdit?'finish the day for the ladder':'results coming')+'</span>';
   const unread=chatUnread();const tabs=[["today","Saturday"],["chat","Chat"+(unread?' <span class="dot">'+unread+'</span>':"")],["players","Players"],["congrats","Congrats"],["cards","Cards"],["quiz","My card"]].concat(canEdit?[["more","More"]]:[]);document.body.classList.toggle("t7",tabs.length>6);
   app.innerHTML=
   '<header class="band gut"><div class="col"><div class="hdrow">'+LOGO+'<div class="brand2"><span class="s">Saturday</span><span class="m">Smash</span></div>'+
@@ -785,7 +785,7 @@ function myResultsCard(){
   due.forEach(({ri,ci,c})=>{const side=c.a.includes(me)?"a":"b",mates=side==="a"?c.a:c.b,opp=side==="a"?c.b:c.a,rp=courtReport(ri,ci,c),sc=parseScore(c.score);
     const mineO=rp?(side==="a"?rp.a:flip(rp.a)):null,btn=(v,t)=>'<button class="rbtn '+v+'" data-act="resrep" data-r="'+ri+'" data-c="'+ci+'" data-v="'+v+'">'+t+'</button>';
     h+='<div class="rrow"><div class="rt3"><b>Session '+(ri+1)+' · Court '+(ci+1)+'</b><span>'+nm2(mates)+' v '+nm2(opp)+'</span></div>';
-    if(sc){const w=side==="a"?sc[0]-sc[1]:sc[1]-sc[0];h+='<div class="rdone">'+(w>0?'You won':w<0?'You lost':'Draw')+' · '+esc(c.score)+'</div>'}
+    if(sc){const w=side==="a"?sc[0]-sc[1]:sc[1]-sc[0];h+='<div class="rdone">'+(w>0?'You won':w<0?'You lost':'Draw')+'</div>'}
     else if(!rp)h+='<div class="rbtns">'+btn("won","Won")+btn("draw","Draw")+btn("lost","Lost")+'</div>';
     else if(rp.disputed)h+='<div class="rdone warn">Not agreed – Jurate or Nick will sort it</div>';
     else if(rp.side===side)h+='<div class="rdone">'+(rp.by===me?'You said':esc(first(rp.by))+' said')+': '+(mineO==="won"?'Won':mineO==="lost"?'Lost':'Draw')+' ✓ <button class="lnk2" data-act="resrep" data-r="'+ri+'" data-c="'+ci+'" data-v="notright">Change</button></div>';
@@ -796,7 +796,7 @@ function myResultsCard(){
 async function sendResult(ri,ci,v){
   const me=meId(),c=S.oop&&S.oop.rounds[ri]&&S.oop.rounds[ri].courts[ci];if(!me||!c)return;
   const side=c.a.includes(me)?"a":"b";
-  if(!PUBLIC){toast("Players report from their phones – you can type the score on the court");return}
+  if(!PUBLIC){toast("Players report from their phones – tap Set on the court to pick who won");return}
   try{const r=await fetch(CHAT_URL+"results",{method:"POST",headers:{apikey:DB.key,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({date:S.date,round:ri,court:ci,pid:me,tok:deviceKey(),side,outcome:v})});
     if(!r.ok)throw 0;toast(v==="notright"?"Thanks – we'll sort it":"Saved – thank you!");await loadResults();render()}catch(e){toast("Couldn't save – try again")}
 }
@@ -957,9 +957,9 @@ function vLadder(){
   const rows=(res,withDays)=>rank(res).map(([id,o],i)=>'<tr class="'+(i===0?'top':'')+'" data-n="'+esc(String(nm(id)).toLowerCase())+'"><td class="pos">'+(i+1)+'</td><td><b>'+esc(nm(id))+'</b> '+badgesFor(id,tot).map(([k,t])=>'<span class="badge '+k+'">'+t+'</span>').join(" ")+'</td>'+
     (withDays?'<td>'+(o.days||0)+'</td>':'')+'<td>'+o.p+'</td><td>'+o.w+'</td><td>'+(o.gf-o.ga>0?'+':'')+(o.gf-o.ga)+'</td><td class="pts">'+o.pts+'</td></tr>').join("");
   let html='';
-  html+='<section class="card"><h2>Today · '+fmtD(S.date)+'</h2><p class="sub">Live from the scores on the order of play.</p>';
+  html+='<section class="card"><h2>Today · '+fmtD(S.date)+'</h2><p class="sub">Live from the results on the order of play.</p>';
   html+=Object.keys(today).length?'<div class="tablewrap"><table><thead><tr><th>#</th><th>Player</th><th>Pl</th><th>W</th><th>+/-</th><th>Pts</th></tr></thead><tbody>'+rows(today,false)+'</tbody></table></div>':
-    '<div class="empty-note">No scores yet. Once the order of play is locked in, set each court\'s result (won or draw) and the table builds itself.</div>';
+    '<div class="empty-note">No results yet. Once the order of play is locked in, set each court\'s result (won or draw) and the table builds itself.</div>';
   html+='</section>';
   html+='<section class="card"><h2>Season ladder</h2><p class="sub">'+S.history.length+' Saturday'+(S.history.length===1?'':'s')+' banked. 🔒 Only you see this table – each player sees just their own place and progress.</p>';
   html+=Object.keys(tot).length?searchBox("lad",".tablewrap tbody tr[data-n]")+'<div class="tablewrap"><table><thead><tr><th>#</th><th>Player</th><th>Sats</th><th>Pl</th><th>W</th><th>+/-</th><th>Pts</th></tr></thead><tbody>'+rows(tot,true)+'</tbody></table></div>':
@@ -1059,7 +1059,7 @@ function waOOP(){
   });
   const heroes=S.players.filter(isHero);
   if(heroes.length)L.push("","🦸 Huge thanks to "+heroes.map(p=>first(p.id)).join(" & ")+" for stepping in!");
-  if(S.link)L.push("","Scores & your own ladder place: "+S.link);
+  if(S.link)L.push("","Results & your own ladder place: "+S.link);
   L.push("","Have a great game everyone! 🎾");
   return L.join("\n");
 }
@@ -1174,7 +1174,7 @@ function vSheet(){
       (outP?'<p class="sub" style="margin-top:10px">Leaving it open? The WhatsApp tab has a ready-made "Late swap" message.</p>':'');
   }else if(sh.type==="finish"){
     const res=dayResults(S.oop,S.date);const r=rank(res);
-    inner='<h3>Finish '+fmtD(S.date)+'?</h3><p class="sub">'+(r.length?'Player of the day will be <b style="color:var(--ink)">'+esc(nm(r[0][0]))+'</b> on '+r[0][1].pts+' pts.':'No scores entered – everyone still gets their Saturday counted for streaks.')+
+    inner='<h3>Finish '+fmtD(S.date)+'?</h3><p class="sub">'+(r.length?'Player of the day will be <b style="color:var(--ink)">'+esc(nm(r[0][0]))+'</b> on '+r[0][1].pts+' pts.':'No results entered – everyone still gets their Saturday counted for streaks.')+
       ' Points go on the season ladder and the page moves on to '+fmtD(iso(new Date(dOf(S.date).getTime()+7*864e5)))+' – everyone starts again as not answered.</p>'+
       '<div class="row" style="margin-top:16px"><button class="btn ball" data-act="finish">Crown them 👑</button><button class="btn ghost" data-act="close">Not yet</button></div>';
   }else if(sh.type==="rsvp"){const p=pBy(sh.id),cur=rsvp(p),r=p.rsvp||{};
@@ -2071,7 +2071,7 @@ document.addEventListener("click",e=>{
     case "bulkres":addNames($("#bulk").value,"reserve");break;
     case "shuffle":S.shuffle++;ui.flip=true;render();save();break;
     case "lock":{const o=shownOOP();if(!o)return;ui.flip=true;mutate(s=>{s.oop=o});confetti(40);toast("Locked in – copy it from the WhatsApp tab");break}
-    case "unlock":mutate(s=>{s.oop=null});toast("Unlocked – scores on it were cleared");break;
+    case "unlock":mutate(s=>{s.oop=null});toast("Unlocked – results on it were cleared");break;
     case "fill":ui.sheet={type:"fill",slot:{r:+t.dataset.r,c:+t.dataset.c,s:t.dataset.s,j:+t.dataset.j}};render();break;
     case "doswap":{const sh=ui.sheet;doSwap(sh.type==="swap"?sh.id:null,id||null,sh.type==="fill"?sh.slot:null);break}
     case "rsvp":ui.sheet={type:"rsvp",id};render();break;
