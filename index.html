@@ -458,12 +458,12 @@ const QUESTS=[
 const questFor=r=>{const order=shuffle(QUESTS.slice(),rng(hash(S.date+"q")));return order[r%order.length]};
 
 /* ---------- Saturday menu: each session is a course, each player orders a format for it ---------- */
-const COURSES=[["🥗","Starter"],["🍝","Main"],["🍰","Dessert"]];
-const course=i=>COURSES[i]||["🎾","Round "+(i+1)];
+const COURSES=[["","Session 1"],["","Session 2"],["","Session 3"]];
+const course=i=>COURSES[i]||["","Session "+(i+1)];
 const MENU_KEYS=["d","x","s","a"];
 function menuOpt(k,g){
   if(k==="x")return ["👫","Mixed doubles"];
-  if(k==="a")return ["🎲","Chef's choice"];
+  if(k==="a")return ["🎲","Happy with anything"];
   if(k==="d")return g==="m"?["👬","Men's doubles"]:g==="f"?["👭","Ladies' doubles"]:["👭","Ladies' / men's doubles"];
   return g==="m"?["🎯","Men's singles"]:g==="f"?["🎯","Ladies' singles"]:["🎯","Singles"];
 }
@@ -494,15 +494,19 @@ function menuStats(oop){
 
 const setPick=(m,i,v)=>{const a=(m||"").padEnd(S.rounds,"a").split("");a[i]=v;return a.join("").replace(/a+$/,"")};
 const SIDES=[["f","🔥","Forehand side"],["b","🎯","Backhand side"],["e","🤷","Either"]];
+const sideFor=(id,k)=>{const p=pBy(id),r=p&&p.rsvp&&p.rsvp.date===S.date&&p.rsvp.sides,c=r&&r[k];return c&&c!=="-"?c:p&&p.side||""};
+const setSide=(m,i,v)=>{const a=(m||"").padEnd(S.rounds,"-").split("");a[i]=a[i]===v?"-":v;return a.join("").replace(/-+$/,"")};
 const sideLabel=k=>{const o=SIDES.find(x=>x[0]===k);return o?o[1]+" "+o[2]:""};
-function menuPicker(act,g,menu,extra,side){
+function menuPicker(act,g,menu,extra,side,sides){
   extra=extra||"";
-  return '<div class="menu"><div class="course"><h4>I play on the…</h4><div class="mopts">'+[["f","👩 Ladies' side"],["m","👨 Men's side"]].map(([k,l])=>'<button data-act="'+act+'" data-g="'+k+'"'+extra+' aria-pressed="'+(g===k)+'">'+l+'</button>').join("")+'</div></div>'+
-    '<div class="course"><h4>In doubles I like the… <small>right = forehand, left = backhand</small></h4><div class="mopts">'+SIDES.map(([k,i,l])=>'<button data-act="'+act+'" data-side="'+k+'"'+extra+' aria-pressed="'+(side===k)+'">'+i+' '+l+'</button>').join("")+'</div></div>'+
-    Array.from({length:S.rounds},(_,i)=>'<div class="course"><h4>'+course(i)[0]+' '+course(i)[1]+' <small>'+roundTime(i)+'</small></h4><div class="mopts">'+
-      MENU_KEYS.map(k=>{const o=menuOpt(k,g);return '<button data-act="'+act+'" data-i="'+i+'" data-v="'+k+'"'+extra+' aria-pressed="'+(((menu||"")[i]||"a")===k)+'">'+o[0]+' '+esc(o[1])+'</button>'}).join("")+'</div></div>').join("")+'</div>';
+  // men only ever see men's choices, ladies only ladies' – if we don't know yet, we ask that first
+  if(!g)return '<div class="menu"><div class="course"><h4>First – which do you play?</h4><div class="mopts">'+[["f","👩 Ladies'"],["m","👨 Men's"]].map(([k,l])=>'<button data-act="'+act+'" data-g="'+k+'"'+extra+' aria-pressed="false">'+l+'</button>').join("")+'</div></div></div>';
+  return '<div class="menu">'+Array.from({length:S.rounds},(_,i)=>{const m=(menu||"")[i]||"a",sc=(sides||"")[i],sd=sc&&sc!=="-"?sc:"";
+    return '<div class="course"><h4>'+course(i)[1]+' <small>'+roundTime(i)+'</small></h4><div class="mopts">'+
+      ["x","d","s","a"].map(k=>{const o=menuOpt(k,g);return '<button data-act="'+act+'" data-i="'+i+'" data-v="'+k+'"'+extra+' aria-pressed="'+(m===k)+'">'+o[0]+' '+esc(o[1])+'</button>'}).join("")+'</div>'+
+      (m!=="s"?'<div class="mopts" style="margin-top:8px"><span class="sub" style="align-self:center;margin-right:4px">Side:</span>'+SIDES.map(([k,ic,l])=>'<button data-act="'+act+'" data-i="'+i+'" data-side="'+k+'"'+extra+' aria-pressed="'+(sd?sd===k:side===k)+'">'+ic+' '+l.replace(" side","")+'</button>').join("")+'</div>':'')+'</div>'}).join("")+'</div>';
 }
-const menuText=(menu,g)=>Array.from({length:S.rounds},(_,i)=>course(i)[0]+" "+menuOpt((menu||"")[i]||"a",g).join(" ")).join(" · ");
+const menuText=(menu,g,sides)=>Array.from({length:S.rounds},(_,i)=>{const sd=(sides||"")[i];return "S"+(i+1)+": "+menuOpt((menu||"")[i]||"a",g)[1]+(sd&&sd!=="-"?" ("+(SIDES.find(x=>x[0]===sd)||["","",""])[2].replace(" side","")+")":"")}).join(" · ");
 function waMenu(){
   return "🍽️ *Saturday Smash menu – "+when()+"*\n\nThree sessions, three courses – what do you fancy?\n"+
     Array.from({length:S.rounds},(_,i)=>course(i)[0]+" "+course(i)[1]+" "+hhmm(mins(S.start)+i*S.roundMins)).join(" · ")+
@@ -538,7 +542,7 @@ function buildOOP(seed){
         for(const x of c.a)for(const y of c.b)s+=(opp[key(x,y)]||0)*3;
         s+=Math.abs(c.a.reduce((t,i)=>t+lvl(i),0)-c.b.reduce((t,i)=>t+lvl(i),0))*4;
         if(c.a.length===2)for(const tm of [c.a,c.b]){const f=mate(tm[0],tm[1]);if(f&&!(part[key(tm[0],tm[1])]||0))s-=f*15} // tournament partners: together for one session a day to practise
-        if(c.a.length===2)for(const tm of [c.a,c.b]){const x=pBy(tm[0])?.side,y=pBy(tm[1])?.side;if(x&&x===y&&x!=="e")s+=5} // both partners want the same side
+        if(c.a.length===2)for(const tm of [c.a,c.b]){const x=sideFor(tm[0],k),y=sideFor(tm[1],k);if(x&&x===y&&x!=="e")s+=5} // both partners want the same side
         for(const id of c.a.concat(c.b))if(!wishMet(id,c,k))s+=12;
       }return s};
     // random starts, each polished by swapping pairs of players while it helps
@@ -639,7 +643,7 @@ function vToday(){
   const h=headcount();const oop=shownOOP();const last=S.history.length?S.history.slice().sort((a,b)=>a.date<b.date?1:-1)[0]:null;
   const warm=S.players.filter(p=>p.status==="in"&&p.warmup);
   const resv=live().filter(p=>p.status==="reserve"&&!rsvp(p)); // not answered yet (🙋 reserves have answered)
-  let html='<section class="card weekbox"><div><div class="eyebrow">Every week</div><h2>📅 Are you in this Saturday?</h2><p class="sub">'+esc(when())+' – 20 seconds: in or out, warm-up and your 🍽️ menu.</p></div><div class="row"><button class="btn ball" data-act="qzavail">Tell us →</button><button class="btn ghost" data-act="qzdrop">🚪 Drop out</button></div></section>';
+  let html='<section class="card weekbox"><div><div class="eyebrow">Every week</div><h2>📅 Are you in this Saturday?</h2><p class="sub">'+esc(when())+' – 20 seconds: in or out, warm-up and what you\'d like to play.</p></div><div class="row"><button class="btn ball" data-act="qzavail">Tell us →</button><button class="btn ghost" data-act="qzdrop">🚪 Drop out</button></div></section>';
   if(last&&last.potd){html+='<div class="potd"><div class="crown">👑</div><div><div class="eyebrow">Last time · '+fmtD(last.date)+'</div><h3>'+esc(nm(last.potd))+'</h3><p>Player of the day'+(last.heroes.length?' · 🦸 Hero: '+esc(last.heroes.map(nm).join(", ")):'')+'</p></div></div>'}
   const w=wx();
   if(w){const f=(S.forecasts||{})[S.date]||S.forecast;
@@ -667,7 +671,7 @@ function vToday(){
     (canEdit?'<div class="row">'+(S.oop?'<button class="btn small ghost" data-act="unlock">Unlock</button>':'<button class="btn small ghost" data-act="shuffle">Shuffle</button><button class="btn small" data-act="lock"'+(oop?'':' disabled')+'>Lock it in</button>')+'</div>':'')+
   '</div>';
   const ms=menuStats(oop);
-  if(oop&&ms.all)html+='<div class="menuserved">🍽️ <b>'+ms.met+' of '+ms.all+'</b> menu orders served'+(ms.met===ms.all?' – chef\'s kiss 👌':'')+'</div>';
+  if(oop&&ms.all)html+='<div class="menuserved"><b>'+ms.met+' of '+ms.all+'</b> session wishes met'+(ms.met===ms.all?' – everyone got what they asked for':'')+'</div>';
   if(!oop){html+='<div class="card empty-note">'+(PUBLIC?'The order of play is posted here on Friday 🎾':'Mark at least 4 players as <b>In</b> to make the order of play.')+'</div>'}
   else{
     const lr=liveRound();let k=0;
@@ -939,7 +943,7 @@ function vSheet(){
     inner='<h3>'+esc(p.name)+'</h3><p class="sub">'+esc(when())+'</p><div class="pick">'+
       POLL_NOW.map(o=>'<button data-act="dorsvp" data-id="'+p.id+'" data-v="'+o[0]+'"'+(on(o[0])?' class="on"':'')+'><span>'+esc(pollOpt(o,true))+'</span>'+(on(o[0])?'<span>✓</span>':'')+'</button>').join("")+
       '<button data-act="dorsvp" data-id="'+p.id+'" data-v="none"'+(on("none")?' class="on"':'')+'><span>⏳ No reply yet</span>'+(on("none")?'<span>✓</span>':'')+'</button></div>'+
-      (cur==="yes"?'<p class="sub" style="margin-top:12px"><b style="color:var(--ink)">🍽️ Their menu</b></p>'+menuPicker("mnpick",p.g,r.menu,' data-id="'+p.id+'"',p.side):'')+
+      (cur==="yes"?'<p class="sub" style="margin-top:12px"><b style="color:var(--ink)">What they\'d like to play</b></p>'+menuPicker("mnpick",p.g,r.menu,' data-id="'+p.id+'"',p.side,r.sides):'')+
       '<div class="row"><button class="btn ghost" data-act="close">'+(cur==="yes"?'Done':'Cancel')+'</button></div>';
   }else if(sh.type==="install"){
     const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),step=(n,t)=>'<li><b>'+n+'</b> '+t+'</li>';
@@ -960,6 +964,7 @@ function vSheet(){
 /* ---------- player quiz & profiles ---------- */
 const QUIZ=[
   {k:"name",type:"text",q:"First things first – who's stepping on court?",hint:"Your name as the group knows you"},
+  {k:"gender",type:"one",q:"Ladies' or men's – which do you play? 🎾",hint:"So we only ever show you the right choices",opts:[["f","👩","Ladies'"],["m","👨","Men's"]],skipIf:a=>a.g==="f"||a.g==="m"},
   {k:"motives",type:"multi",max:2,q:"Why do you come on a Saturday?",hint:"Pick up to two",opts:[["win","🏆","To win – I love the competition"],["social","😄","The people and the laughs"],["fit","💪","Fitness – sweat is the point"],["improve","📈","To keep improving my game"],["escape","🌿","Two hours away from everything"]]},
   {k:"goal",type:"one",q:"This season, what do you want out of Saturdays?",hint:"Your one big goal – no wrong answers",opts:[["escape","🛋️","Just escape home for two hours – that's the win"],["improve","🎯","Fix or improve one shot for real"],["fitter","🫀","Get fitter and feel better"],["ladder","🏆","Top the Saturday ladder"],["team","🥇","Earn a place in a club team"],["friends","🤝","Meet more people and have a laugh"]]},
   {k:"avail",type:"one",q:"How often can you make Sat 2–4?",opts:[["every","🗓️","Every week – Saturday tennis is sacred"],["most","✅","Most weeks – 2 or 3 a month"],["some","🤞","Now and then"],["reserve","📞","Put me on reserve – call me when you're short"]]},
@@ -995,14 +1000,14 @@ function persona(a){
   return {icon,name,key,line:"Armed with "+w+". "+why[0].toUpperCase()+why.slice(1)+"."};
 }
 /* card codes: short "v2" text (2~name~kind~answers~multi~rsvp~away~motto), base64 so it travels as one word */
-const V2S=["goal","avail","priority","oncall","warm","style","weapon","level","fuel","rain"],V2M=["motives","better","partner"];
+const V2S=["goal","avail","priority","oncall","warm","style","weapon","level","fuel","rain","gender"],V2M=["motives","better","partner"];
 const qOf=k=>QUIZ.find(x=>x.k===k);
 const ymd=d=>d.slice(2).replace(/-/g,""),unymd=c=>"20"+c.slice(0,2)+"-"+c.slice(2,4)+"-"+c.slice(4,6);
 const b64=t=>btoa(unescape(encodeURIComponent(t))).replace(/=+$/,""),unb64=t=>decodeURIComponent(escape(atob(t+"===".slice((t.length+3)%4))));
 function enc(a){
-  const one=V2S.map(k=>{const i=qOf(k).opts.findIndex(o=>o[0]===a[k]);return i<0?"-":i.toString(36)}).join("");
+  const one=V2S.map(k=>{const i=qOf(k).opts.findIndex(o=>o[0]===(k==="gender"?a.gender||a.g:a[k]));return i<0?"-":i.toString(36)}).join("");
   const many=V2M.map(k=>{let m=0;(a[k]||[]).forEach(v=>{const i=qOf(k).opts.findIndex(o=>o[0]===v);if(i>=0)m|=1<<i});return m.toString(36)}).join(".")+(a.mates?"."+Object.entries(mateMap(a.mates)).filter(e=>e[1]).map(([k,v])=>k+v).join("+"):"");
-  const r=a.rsvp?(a.rsvp.v==="yes"?(a.rsvp.warm?"w":"y"):a.rsvp.v==="reserve"?"r":"n")+ymd(a.rsvp.date)+(a.g||a.rsvp.menu||a.side?"."+(a.g||"-")+(a.rsvp.menu||"")+(a.side?":"+a.side:""):"")+(a.rsvp.reason?"!"+a.rsvp.reason:""):"";
+  const r=a.rsvp?(a.rsvp.v==="yes"?(a.rsvp.warm?"w":"y"):a.rsvp.v==="reserve"?"r":"n")+ymd(a.rsvp.date)+(a.g||a.rsvp.menu||a.side||a.rsvp.sides?"."+(a.g||"-")+(a.rsvp.menu||"")+(a.rsvp.sides?":"+a.rsvp.sides:a.side?":"+a.side:""):"")+(a.rsvp.reason?"!"+a.rsvp.reason:""):"";
   const aw=(a.away||[]).map(w=>ymd(w.from)+(w.to&&w.to!==w.from?"-"+ymd(w.to):"")).join(",");
   return b64(["2",String(a.name||"").replace(/[~#]/g," ")+(a.pid?"#"+a.pid+(a.tok?"#"+a.tok:""):""),a.partial?"p":"f",a.partial?"":one,a.partial?"":many,r,aw,String(a.motto||"").slice(0,40)].join("~"));
 }
@@ -1015,13 +1020,14 @@ function dec(code){
   if(kind==="p")a.partial=true;
   else{
     V2S.forEach((k,i)=>{const c=(one||"")[i];if(c&&c!=="-"){const o=qOf(k).opts[parseInt(c,36)];if(o)a[k]=o[0]}});
+    if(a.gender){if(!a.g)a.g=a.gender;delete a.gender}
     (many||"").split(".").forEach((m,j)=>{if(j===V2M.length){a.mates={};(m?m.split("+"):[]).forEach(t=>{if(t[0]==="x"||t[0]==="d")a.mates[t[0]]=t.slice(1)});return}if(j>V2M.length)return;const bits=parseInt(m||"0",36);a[V2M[j]]=qOf(V2M[j]).opts.filter((o,i)=>bits&(1<<i)).map(o=>o[0])});
     if(rest.join("~"))a.motto=rest.join("~");
   }
   if(r){const [body,why]=r.split("!"),[rv,gm]=body.split(".");a.rsvp={date:unymd(rv.slice(1)),v:{y:"yes",w:"yes",r:"reserve"}[rv[0]]||"no"};
     if(rv[0]==="w"||rv[0]==="y")a.rsvp.warm=rv[0]==="w";
     if(why)a.rsvp.reason=why;
-    if(gm){const [gmn,sd]=gm.split(":");if(gmn[0]!=="-")a.g=gmn[0];if(gmn.length>1)a.rsvp.menu=gmn.slice(1);if(sd)a.side=sd}}
+    if(gm){const [gmn,sd]=gm.split(":");if(gmn[0]!=="-")a.g=gmn[0];if(gmn.length>1)a.rsvp.menu=gmn.slice(1);if(sd){if(sd.length===1)a.side=sd;else a.rsvp.sides=sd}}}
   a.away=(aw||"").split(",").filter(Boolean).map(w=>{const [f,t2]=w.split("-");return {from:unymd(f),to:unymd(t2||f),note:""}});
   return a;
 }
@@ -1039,7 +1045,7 @@ function cardText(a){
 }
 function availText(a){
   const bits=[];
-  if(a.rsvp)bits.push(a.rsvp.v==="yes"?"👍"+(a.rsvp.warm?"☀️":"")+" in for "+fmtD(a.rsvp.date)+(a.rsvp.menu?"\n🍽️ "+menuText(a.rsvp.menu,a.g)+"\n":"")+(a.side?"\n"+sideLabel(a.side)+"\n":""):a.rsvp.v==="reserve"?"🙋 reserve for "+fmtD(a.rsvp.date):(REASON[a.rsvp.reason]||["👎"])[0]+" can't make "+fmtD(a.rsvp.date));
+  if(a.rsvp)bits.push(a.rsvp.v==="yes"?"👍"+(a.rsvp.warm?"☀️":"")+" in for "+fmtD(a.rsvp.date)+(a.rsvp.menu||a.rsvp.sides?"\n🎾 "+menuText(a.rsvp.menu,a.g,a.rsvp.sides)+"\n":"")+(a.side?"\n"+sideLabel(a.side)+"\n":""):a.rsvp.v==="reserve"?"🙋 reserve for "+fmtD(a.rsvp.date):(REASON[a.rsvp.reason]||["👎"])[0]+" can't make "+fmtD(a.rsvp.date));
   (a.away||[]).forEach(w=>bits.push("✈️ away "+fmtRange(w)));
   return "📅 *"+a.name+"*: "+bits.join(" · ")+" – Saturday Smash 🎾"+hide(enc(a));
 }
@@ -1078,6 +1084,40 @@ function applyAnswers(a){
    The public half (no level, priority or away dates) is readable by the players' site;
    the full card is sealed with a lock whose only key sits on the organiser's Mac. */
 const DB={url:"https://dpglrbalafiriijbwxxn.supabase.co/rest/v1/cards",key:"sb_publishable_dQJ3g3_c3hTo7EtlGtF6FQ_edrpn-H_"};
+
+
+/* ---------- 🔔 phone notifications (players' app; web push via the database) ---------- */
+const PUSH_READY=false; // switched on once the database side is live
+const VAPID_PUBLIC="BKYiwRr7qkt2jEenCee2cWsgSJGsBDVV_UdAdqLx0Tp3V-VBfypoNXL3Dmg0lD2f7keT8X8h3qIy2hD1ZZ7Pe7k";
+const PUSH_TOPICS=[["monday","🎾","Monday: are you in this Saturday?"],["needed","🙋","A spot opens and you could play"],["oop","📋","The order of play is out"],["results","🏆","Saturday results and the Congrats wall"],["myresult","📈","My own result and ladder place (only me)"],["chat","💬","New chat messages"],["approved","✅","My phone is approved"]];
+const PUSH_ADMIN=[["a_dropout","👎","Someone drops out"],["a_checkin","👍","Someone says in or reserve"],["a_newphone","🔒","A new phone to approve"],["a_card","🎴","A new player card"],["a_short","⚠️","Friday: short of players"],["a_monday","📲","Monday: time to send the roll call"]];
+const ADMIN_PIDS=["p8","p1"];
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent);
+const pushEnv=()=>{if(isIOS()&&!isApp())return "install";if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))return "unsupported";if(Notification.permission==="denied")return "denied";return "ok"};
+let pushSub=null;
+const pushAll=()=>PUSH_TOPICS.concat(ADMIN_PIDS.includes(meId())?PUSH_ADMIN:[]);
+const pushTopics=()=>{let t=null;try{t=JSON.parse(localStorage.getItem("ss-push-topics")||"null")}catch(e){}const all=pushAll().map(x=>x[0]);return t?t.filter(k=>all.includes(k)).concat(all.filter(k=>!(t.includes(k)||t.includes("-"+k)))):all};
+const b64u=x=>{const b=atob((x+"===".slice((x.length+3)%4)).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(b,c=>c.charCodeAt(0))};
+async function pushSave(){if(!pushSub)return;const j=pushSub.toJSON();let th="";try{th=await sha(deviceKey())}catch(e){}
+  const r=await fetch(CHAT_URL+"rpc/push_save",{method:"POST",headers:{apikey:DB.key,"Content-Type":"application/json"},body:JSON.stringify({p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_pid:meId()||null,p_th:th,p_topics:pushTopics()})});if(!r.ok)throw new Error("save")}
+async function pushInit(){if(!PUBLIC||pushEnv()!=="ok")return;try{const r=await navigator.serviceWorker.ready;pushSub=await r.pushManager.getSubscription();if(pushSub)pushSave().catch(()=>{});if(ui.tab==="quiz"&&!ui.quiz)render()}catch(e){}}
+async function pushOn(){try{const perm=await Notification.requestPermission();if(perm!=="granted"){toast("Notifications are blocked – allow them in your phone settings");render();return}
+  const r=await navigator.serviceWorker.ready;pushSub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID_PUBLIC)});await pushSave();toast("🔔 Notifications are on");render()}catch(e){toast("Couldn't switch on – try again in a moment")}}
+async function pushOff(){try{if(pushSub){await fetch(CHAT_URL+"rpc/push_remove",{method:"POST",headers:{apikey:DB.key,"Content-Type":"application/json"},body:JSON.stringify({p_endpoint:pushSub.endpoint})});await pushSub.unsubscribe()}pushSub=null;toast("Notifications are off");render()}catch(e){toast("Couldn't switch off – try again")}}
+function pushToggle(k){const on=pushTopics();const t=on.includes(k)?on.filter(x=>x!==k).concat("-"+k):on.concat(k);try{localStorage.setItem("ss-push-topics",JSON.stringify(t))}catch(e){}pushSave().catch(()=>toast("Couldn't save – try again"));render()}
+function vPush(){
+  const env=pushEnv(),me=meId();
+  let h='<section class="card" id="sec-push"><h2>🔔 Notifications</h2>';
+  if(env==="install")return h+'<p class="mybig-sub">On iPhone, notifications work once Sat Smash is on your home screen.</p><ol class="psteps"><li>In Safari tap <b>Share</b> (or <b>•••</b> then Share)</li><li>Tap <b>Add to Home Screen</b> → <b>Add</b></li><li>Open <b>Sat Smash</b> from your home screen and come back here</li></ol></section>';
+  if(env==="unsupported")return h+'<p class="mybig-sub">This phone or browser can\'t show notifications. Chrome on Android, or the app on an iPhone home screen, can.</p></section>';
+  if(env==="denied")return h+'<p class="mybig-sub">Notifications are blocked for Sat Smash. To allow them: phone <b>Settings → Notifications → Sat Smash</b> → Allow.</p></section>';
+  if(!me)return h+'<p class="mybig-sub">Pick your name first (Start the quiz or Update my card), then switch notifications on here.</p></section>';
+  if(!pushSub)return h+'<p class="mybig-sub">Get a buzz when it matters: Monday "are you in?", a spot opening up, the order of play, results. You choose which.</p><div class="row" style="margin-top:12px"><button class="btn ball" data-act="pushon">Switch on notifications</button></div></section>';
+  const on=pushTopics(),row=([k,i,l])=>'<button class="qopt" aria-pressed="'+on.includes(k)+'" data-act="pushtopic" data-k="'+k+'"><span class="qi">'+i+'</span><span>'+esc(l)+'</span><span style="margin-left:auto">'+(on.includes(k)?'✓':'')+'</span></button>';
+  return h+'<p class="mybig-sub">On for this phone. Tap to choose what you get.</p><div class="qopts">'+PUSH_TOPICS.map(row).join("")+'</div>'+
+    (ADMIN_PIDS.includes(me)?'<p class="status-tag" style="margin-top:14px">Organisers only</p><div class="qopts">'+PUSH_ADMIN.map(row).join("")+'</div>':'')+
+    '<div class="row" style="margin-top:12px"><button class="btn small ghost" data-act="pushoff">Switch notifications off</button></div></section>';
+}
 
 /* ---------- 💬 group chat: everyone reads; only phones the organiser has approved can post ---------- */
 const CHAT_URL=DB.url.replace(/cards$/,"");
@@ -1180,8 +1220,9 @@ function vQuiz(){
     return '<section class="quizhero"><div class="eyebrow">My player card · 2 minutes, once</div><h2>What kind of Saturday player are you?</h2>'+
       '<p>Make your player card once – are you The Wall, The Net Ninja or The Big Hitter? Change it whenever you like with ✏️ Update my card.</p>'+
       '<div class="row"><button class="btn ball" data-act="qzstart">Start the quiz 🎾</button><button class="btn ghost" style="color:var(--on-court);border-color:rgba(255,255,255,.4)" data-act="qzmine">✏️ Update my card</button><button class="btn ghost small" style="color:var(--on-court);border-color:rgba(255,255,255,.4)" data-act="help">📖 How it works</button></div></section>'+
-      (()=>{const p=pBy(meId());if(!p||!p.q)return '';const n=QUIZ.filter(q=>q.k!=="name"&&q.type!=="away"&&!q.optional&&p.q[q.k]===undefined).length;
+      (()=>{const p=pBy(meId());if(!p||!p.q)return '';const n=QUIZ.filter(q=>q.k!=="name"&&q.type!=="away"&&!q.optional&&!(q.skipIf&&q.skipIf({g:p.g}))&&p.q[q.k]===undefined).length;
         return n?'<section class="card pend"><h2>🆕 '+n+' new question'+(n===1?'':'s')+' on your card</h2><p class="sub">Answer just '+(n===1?'that one':'those')+' – 10 seconds. The rest of your card stays as it is.</p><div class="row" style="margin-top:10px"><button class="btn ball" data-act="qzupd" data-id="'+p.id+'">Answer now →</button></div></section>':''})()+
+      (PUBLIC&&PUSH_READY?vPush():'')+
       (canEdit?vTracker():'')+
       '<section class="card"><h2>The squad so far</h2><p class="sub">'+done+' of '+total+' player cards in</p><div class="meter"><b style="width:'+(total?done/total*100:0)+'%"></b></div>'+
       '<div class="cards">'+live().filter(p=>p.q).map(p=>{const pr=persona(p.q);return '<button class="mini pc-'+pr.key+'" data-act="profile" data-id="'+p.id+'"><span class="mi">'+pr.icon+'</span><b>'+esc(p.name)+'</b><span>'+esc(pr.name)+'</span></button>'}).join("")+
@@ -1194,6 +1235,7 @@ function vQuiz(){
       '<p class="sub" style="margin-top:12px">Not there? <button class="btn small ghost" data-act="qzstart">Make my card 🎾</button></p></section>';
   }
   if(z.mode==="avail"){
+    if(!z.a.pid&&meId()){const m0=me();z.a.name=m0.name;z.a.pid=m0.pid}{const p0=pBy(z.a.pid);if(p0){if(!z.a.g&&p0.g)z.a.g=p0.g;if(!z.a.side&&p0.side)z.a.side=p0.side}} // a known phone or name brings what we already know
     if(z.done)return '<section class="card"><h2>'+(canEdit?'Updated ✓':savedHead(z))+'</h2><p class="sub">'+(canEdit?'Saved to '+esc(z.a.name)+'\'s profile.':savedSub(z,"All done – nothing to send. 🎾"))+'</p>'+(z.saved===true?'':'<pre class="wa" id="wa-avail">'+esc(availText(z.a))+'</pre>'+sendRow("avail",availText(z.a),"update"))+'<button class="btn ghost" data-act="qzaway0">Done</button></div></section>';
     const r=z.a.rsvp||{},pk=r.v==="yes"?(r.warm?"warm":"in"):r.v==="reserve"?"reserve":r.v==="no"?r.reason:null;
     if(z.drop)return '<section class="quiz"><div class="row spread"><div class="eyebrow" style="color:var(--muted)">Drop out</div><button class="btn small ghost" data-act="qzaway0">← Back</button></div><h2>🚪 Can\'t make '+esc(fmtD(S.date))+'?</h2>'+
@@ -1208,8 +1250,8 @@ function vQuiz(){
       '<div class="qopts" style="margin-top:10px">'+POLL_NOW.filter(o=>!REASON[o[0]]).map(o=>'<button class="qopt" aria-pressed="'+(pk===o[0])+'" data-act="qzwk" data-v="'+o[0]+'"><span class="qi">'+o[1]+'</span><span>'+esc(pollOpt(o,true).replace(/^\S+ /,""))+'</span></button>').join("")+
         (()=>{const isOut=!!(pk&&REASON[pk]),open=z.outOpen||isOut;return '<button class="qopt" aria-pressed="'+isOut+'" aria-expanded="'+!!open+'" data-act="qzout"><span class="qi">👎</span><span>I\'m out this week</span><span style="margin-left:auto">'+(open?'▴':'▾')+'</span></button>'+
           (open?'<div class="qopts outr">'+POLL_NOW.filter(o=>REASON[o[0]]).map(o=>'<button class="qopt" aria-pressed="'+(pk===o[0])+'" data-act="qzwk" data-v="'+o[0]+'"><span class="qi">'+o[1]+'</span><span>'+esc(o[2].replace(/^Out – /,"").replace(/^./,c=>c.toUpperCase()))+'</span></button>').join("")+'</div>':'')})()+'</div>'+
-      '<p class="sub" style="margin-top:14px"><b style="color:var(--ink)">🍽️ Pick your Saturday menu</b> – three sessions, three courses. What do you fancy for each?</p>'+
-      (r.v==="yes"?menuPicker("qzmenu",z.a.g,r.menu,"",z.a.side):'<div class="menuserved" style="margin-top:8px">👆 Tap <b>👍 I\'m in</b> or <b>☀️ + warm-up</b> above and the menu opens here</div>')+
+      '<p class="sub" style="margin-top:14px"><b style="color:var(--ink)">What would you like to play?</b> Pick for each session – or leave it on Happy with anything.</p>'+
+      (r.v==="yes"?menuPicker("qzmenu",z.a.g,r.menu,"",z.a.side,r.sides):'<div class="menuserved" style="margin-top:8px">👆 Tap <b>👍 I\'m in</b> or <b>☀️ + warm-up</b> above and your session choices open here</div>')+
       '<details style="margin-top:14px"'+((z.a.away||[]).length?' open':'')+'><summary class="sub"><b style="color:var(--ink)">✈️ Away for a while?</b> Add the dates and we won\'t chase you.</summary>'+awayForm("qzaw",z.a.away)+'<div class="row" style="margin-top:8px"><button class="btn ghost small" data-act="qzawadd">Add these dates</button></div></details>'+
       '<div class="row" style="margin-top:14px"><button class="btn ball" data-act="qzavaildone">Done →</button></div></section>';
   }
@@ -1270,7 +1312,7 @@ const HELP={
   player:[
     ["📲","p-tactics","Put it on your phone","Add to Home Screen – opens like an app.","install"],
     ["🎴","p-attack","Make your card","2 minutes, once. Change it any time.","quiz"],
-    ["📅","p-net","Every Monday","In or out, 🍽️ menu and 🔥/🎯 side.","avail"],
+    ["📅","p-net","Every Monday","In or out, and what you'd like to play each session.","avail"],
     ["🚪","p-wall","Can't make it?","🚪 Drop out – only you can.","drop"],
     ["📋","p-all","Order of play","Saturday tab, once it's locked.","tab:today"],
     ["💬","p-fun","Group chat","Lifts, swaps, banter.","tab:chat"],
@@ -1291,7 +1333,8 @@ const HELP={
 function vHelp(){
   const k=ui.helpFor==="org"&&canEdit?"org":"player";
   const who=esc(org().name||"the organiser");
-  return '<div class="row spread"><h3>How it works</h3><button class="x" data-act="close" aria-label="Close">×</button></div>'+
+  const diag='<p class="sub" style="margin-top:14px;font-size:12px">Check: '+(PUBLIC?'players app':'organiser app')+' · '+(canEdit?'admin':'not admin')+(preview?' · preview':'')+' ·'+esc(ui.diag||" no claude")+'</p>';
+  return diag+'<div class="row spread"><h3>How it works</h3><button class="x" data-act="close" aria-label="Close">×</button></div>'+
     '<div class="row" style="margin:6px 0 10px"><a class="btn small ghost" style="text-decoration:none" href="'+TOUR+'" target="_blank" rel="noopener">Take the app tour</a>'+(PUBLIC&&!isApp()?'<button class="btn small ghost" data-act="install">Put the app on my phone</button>':'')+'</div>'+
     (canEdit?'<div class="seg" style="margin:8px 0 2px"><button class="in" aria-pressed="'+(k==="player")+'" data-act="helpfor" data-k="player">I\'m a player</button><button class="in" aria-pressed="'+(k==="org")+'" data-act="helpfor" data-k="org">I\'m the organiser</button></div>':'<p class="sub">Six steps. That\'s it. 🎾</p>')+
     '<div class="steps">'+HELP[k].map(([ic,c,t,l],i)=>'<button class="step" data-act="helpgo" data-k="'+k+'" data-i="'+i+'" style="--pc:var(--'+c+');animation-delay:'+(i*70)+'ms"><span class="sn">'+(i+1)+'</span><span class="bub">'+ic+'</span><b>'+esc(t.replace("{org}",org().name||"us"))+'</b><span class="sl">'+esc(l)+'</span><span class="go">'+(HELP[k][i][4]==="copylink"?'Copy link':HELP[k][i][4].startsWith("tip")?'How?':'Go')+' →</span></button>').join("")+'</div>'+
@@ -1388,20 +1431,20 @@ function quizAct(a,t){
   if(a==="qzavail"){ui.tab="today";ui.quiz={mode:"avail",a:me()};render();window.scrollTo({top:0});return}
   if(a==="qzdrop"){ui.tab="today";ui.quiz={mode:"avail",drop:true,a:me()};render();window.scrollTo({top:0});return}
   if(a==="qzmine"){ui.quiz={mode:"pick",a:{}};render();return}
-  if(a==="qzupd"){const p=pBy(t.dataset.id);if(!p)return;const a2=JSON.parse(JSON.stringify(p.q||{}));delete a2.at;a2.name=p.name;a2.pid=p.id;a2.away=[];const miss=QUIZ.map((q,i)=>i).filter(i=>{const q=QUIZ[i],v=a2[q.k];return q.k!=="name"&&q.type!=="away"&&!q.optional&&(v===undefined||v===""||(!q.skippable&&Array.isArray(v)&&!v.length))});
+  if(a==="qzupd"){const p=pBy(t.dataset.id);if(!p)return;const a2=JSON.parse(JSON.stringify(p.q||{}));delete a2.at;a2.name=p.name;a2.pid=p.id;a2.away=[];if(p.g)a2.g=p.g;if(p.side)a2.side=p.side;const miss=QUIZ.map((q,i)=>i).filter(i=>{const q=QUIZ[i],v=a2[q.k];return q.k!=="name"&&q.type!=="away"&&!q.optional&&!(q.skipIf&&q.skipIf(a2))&&(v===undefined||v===""||(!q.skippable&&Array.isArray(v)&&!v.length))});
     ui.quiz=miss.length?{step:miss[0],upd:true,only:miss,a:a2}:{step:0,upd:true,a:a2};render();window.scrollTo({top:0});return}
   if(a==="qzaway0"){ui.quiz=null;render();return}
   if(!z)return;
   if(a==="qzawadd"){const v=readAway("qzaw");if(!v){toast("Pick a From date first");return}const n=$("#qa-name");if(n)z.a.name=n.value.trim();z.a.away=(z.a.away||[]).concat(v);render();return}
   if(a==="qzawdel"){z.a.away.splice(+t.dataset.i,1);render();return}
-  if(a==="qzmenu"){const n=$("#qa-name");if(n)z.a.name=n.value.trim();if(t.dataset.side)z.a.side=t.dataset.side;else if(t.dataset.g)z.a.g=t.dataset.g;else z.a.rsvp.menu=setPick(z.a.rsvp.menu,+t.dataset.i,t.dataset.v);render();return}
-  if(a==="qzname"){const p=pBy(t.dataset.id);if(!p)return;z.a.name=p.name;z.a.pid=p.id;remember(p.id);
+  if(a==="qzmenu"){const n=$("#qa-name");if(n)z.a.name=n.value.trim();if(t.dataset.side)z.a.rsvp.sides=setSide(z.a.rsvp.sides,+t.dataset.i,t.dataset.side);else if(t.dataset.g)z.a.g=t.dataset.g;else z.a.rsvp.menu=setPick(z.a.rsvp.menu,+t.dataset.i,t.dataset.v);render();return}
+  if(a==="qzname"){const p=pBy(t.dataset.id);if(!p)return;z.a.name=p.name;z.a.pid=p.id;if(p.g)z.a.g=p.g;if(p.side&&!z.a.side)z.a.side=p.side;remember(p.id);
     if(!z.mode&&QUIZ[z.step]&&QUIZ[z.step].k==="name"){advance();return}render();return}
   if(a==="npchange"){delete z.a.pid;z.a.name="";try{localStorage.removeItem("ss-me-id")}catch(err){}render();return}
   if(a==="qzout"){z.outOpen=!z.outOpen;render();return}
   if(a==="qzwk"){const k=t.dataset.v,old=z.a.rsvp||{};const n=$("#qa-name");if(n)z.a.name=n.value.trim();
     z.a.rsvp={date:S.date,v:k==="in"||k==="warm"?"yes":k==="reserve"?"reserve":"no"};
-    if(z.a.rsvp.v==="yes"){z.a.rsvp.warm=k==="warm";if(old.menu)z.a.rsvp.menu=old.menu}
+    if(z.a.rsvp.v==="yes"){z.a.rsvp.warm=k==="warm";if(old.menu)z.a.rsvp.menu=old.menu;if(old.sides)z.a.rsvp.sides=old.sides}
     if(z.a.rsvp.v==="no")z.a.rsvp.reason=k;render();return}
   if(a==="qzrsvp"){z.a.rsvp=Object.assign({},z.a.rsvp,{date:S.date,v:t.dataset.v});const n=$("#qa-name");if(n)z.a.name=n.value.trim();render();return}
   if(a==="qzavaildone"){const n=$("#qa-name");z.a.name=n?n.value.trim():z.a.name;const v=readAway("qzaw");if(v)z.a.away=(z.a.away||[]).concat(v);
@@ -1410,11 +1453,11 @@ function quizAct(a,t){
     z.a.partial=true;z.done=true;if(canEdit)mutate(()=>{applyAnswers(z.a)});else saveCard(z);render();return}
   if(!z)return;
   const q=QUIZ[z.step];
-  if(a==="qzback"){z.step=Math.max(0,z.step-1);render();return}
+  if(a==="qzback"){z.step=Math.max(0,z.step-1);while(z.step>0&&QUIZ[z.step].skipIf&&QUIZ[z.step].skipIf(z.a))z.step--;render();return}
   if(a==="qzmate"){const k=t.dataset.k,v=t.dataset.id,m=Object.assign({},mateMap(z.a.mates));if(m[k]===v)delete m[k];else m[k]=v;z.a.mates=m;render();return}
   if(a==="qzpick"){const v=t.dataset.v;
     if(q.type==="multi"){const cur=z.a[q.k]||[];z.a[q.k]=cur.includes(v)?cur.filter(x=>x!==v):cur.length>=q.max?cur.slice(1).concat(v):cur.concat(v);render();return}
-    z.a[q.k]=v;render();setTimeout(()=>{if(ui.quiz===z&&QUIZ[z.step]===q)advance()},260);return}
+    z.a[q.k]=v;if(q.k==="gender")z.a.g=v;render();setTimeout(()=>{if(ui.quiz===z&&QUIZ[z.step]===q)advance()},260);return}
   if(a==="qznext"){const inp=$("#qz-"+q.k);if(inp)z.a[q.k]=inp.value.trim();if(q.type==="mates"&&!z.a.mates)z.a.mates={};
     if(q.k==="name"&&!z.a.pid){toast("Tap your name first");return}
     if(q.type==="text"&&!q.optional&&!z.a[q.k]){toast("Pop your name in first");return}
@@ -1434,7 +1477,7 @@ function namePicker(act,a){
     '<p class="sub" style="margin-top:6px">Not on the list? Message '+esc(org().name||"Jurate")+' and you\'ll be added.</p></div>';
 }
 function advance(){
-  const z=ui.quiz;if(z.only){const nx=z.only.find(i=>i>z.step);z.step=nx===undefined?QUIZ.length:nx}else z.step++;
+  const z=ui.quiz;if(z.only){const nx=z.only.find(i=>i>z.step);z.step=nx===undefined?QUIZ.length:nx}else{z.step++;while(z.step<QUIZ.length&&QUIZ[z.step].skipIf&&QUIZ[z.step].skipIf(z.a))z.step++}
   if(z.step>=QUIZ.length){remember(z.a.name);if(canEdit)mutate(()=>{applyAnswers(z.a)});else saveCard(z);confetti();}
   render();window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -1569,7 +1612,7 @@ function pendSummary(a){
   const r=a.rsvp,bits=[];
   if(r)bits.push(r.v==="yes"?"👍"+(r.warm?"☀️ In + warm-up":" In"):r.v==="reserve"?"🙋 Reserve":((REASON[r.reason]||["👎","Out"])[0]+" Out – "+((REASON[r.reason]||[0,"can't make it"])[1])));
   if(r&&r.date!==S.date)bits.push("for "+fmtD(r.date));
-  if(r&&r.menu)bits.push("🍽️ "+menuText(r.menu,a.g));
+  if(r&&(r.menu||r.sides))bits.push("🎾 "+menuText(r.menu,a.g,r.sides));
   if(a.side)bits.push(sideLabel(a.side));
   if(!a.partial)bits.push("🎴 player card"+(a.motto?" “"+a.motto+"”":""));
   if((a.away||[]).length)bits.push("✈️ away "+a.away.map(fmtRange).join(", "));
@@ -1595,8 +1638,8 @@ function vRoll(){
       return canEdit&&!aw?'<button class="nrow" data-act="rsvp" data-id="'+p.id+'"><span>'+esc(p.name)+'</span><i class="rt">'+tag+' ›</i></button>':'<div class="nrow"><span>'+esc(canEdit?p.name:chipName(p))+'</span><i class="rt">'+tag+'</i></div>'}).join(""):'<div class="empty-note">Nobody here yet.</div>')+'</div>';
     if(canEdit&&g[0]!=="yes")h+='<p class="sub" style="margin-top:8px">Tap a name to change their answer.</p>'}
   const orders=Array.from({length:S.rounds},(_,i)=>{const c={};yes.forEach(p=>{const k=pick(p.id,i);if(k!=="a"){const o=menuOpt(k,p.g).join(" ");c[o]=(c[o]||0)+1}});return c});
-  if(orders.some(o=>Object.keys(o).length))h+='<div class="orders"><b>🍽️ Menu orders</b>'+orders.map((o,i)=>'<div>'+course(i)[0]+' '+course(i)[1]+': '+(Object.keys(o).length?Object.entries(o).map(([l,n])=>esc(l)+' ×'+n).join(' · '):'🎲 chef\'s choice')+'</div>').join("")+'</div>';
-  h+='<div class="row" style="margin-top:10px"><button class="btn small ghost" data-act="menugo">📅 In or out? + my menu</button></div>';
+  if(orders.some(o=>Object.keys(o).length))h+='<div class="orders"><b>Session wishes</b>'+orders.map((o,i)=>'<div>'+course(i)[0]+' '+course(i)[1]+': '+(Object.keys(o).length?Object.entries(o).map(([l,n])=>esc(l)+' ×'+n).join(' · '):'🎲 chef\'s choice')+'</div>').join("")+'</div>';
+  h+='<div class="row" style="margin-top:10px"><button class="btn small ghost" data-act="menugo">In or out? + my sessions</button></div>';
   if(canEdit)h+='<div class="row" style="margin-top:12px"><button class="btn small ball" data-act="copy" data-k="roll">Copy roll-call message</button>'+(wait.length?'<button class="btn small ghost" data-act="togglenudge">'+(ui.nudge?'Hide':'Nudge')+' the '+wait.length+' quiet ones privately</button>':'')+'</div><pre hidden id="wa-roll">'+esc(waRoll())+'</pre>';
   if(canEdit&&ui.nudge&&wait.length)h+='<div class="plist" style="margin-top:8px">'+wait.sort(byRegular).map(p=>msgRow(p,nudgeMsg(p),"nudge-"+p.id)).join("")+'</div>'+
     '<p class="sub" style="margin-top:6px">Add phone numbers in each player\'s profile and the WhatsApp button opens their private chat with the message ready.</p>';
@@ -1605,7 +1648,8 @@ function vRoll(){
 function setRsvp(id,v,extra){
   const p=pBy(id);const inOOP=S.oop&&attendedIn(S.oop).includes(id);
   const old=p.rsvp&&p.rsvp.date===S.date&&p.rsvp.menu;
-  const r=Object.assign({date:S.date,v},old&&v==="yes"?{menu:old}:{},extra||{});
+  const os=p.rsvp&&p.rsvp.date===S.date&&p.rsvp.sides;
+  const r=Object.assign({date:S.date,v},old&&v==="yes"?{menu:old}:{},os&&v==="yes"?{sides:os}:{},extra||{});
   if(r.reason){S.missLog=(S.missLog||[]).filter(m=>!(m.id===id&&m.date===S.date));S.missLog.push({date:S.date,id,reason:r.reason})}
   if(v==="no"&&inOOP){mutate(s=>{pBy(id).rsvp=r},{local:true});ui.sheet={type:"swap",id};render();return}
   mutate(s=>{const q=pBy(id);if(v)q.rsvp=r;else delete q.rsvp;if(v==="yes"&&extra&&extra.warm!==undefined)q.warmup=!!extra.warm;
@@ -1708,6 +1752,9 @@ document.addEventListener("click",e=>{
     else if(g.startsWith("go:")){const [,tab,sec]=g.split(":");ui.tab=tab;render();
       const el=sec&&document.getElementById(sec);if(el){el.scrollIntoView({behavior:"smooth",block:"start"});el.classList.add("glow");setTimeout(()=>el.classList.remove("glow"),1800)}else window.scrollTo({top:0});return}
     render();window.scrollTo({top:0});return}
+  if(a==="pushon"){pushOn();return}
+  if(a==="pushoff"){pushOff();return}
+  if(a==="pushtopic"){pushToggle(t.dataset.k);return}
   if(a==="help"){ui.sheet={type:"help"};ui.helpFor=ui.helpFor||(canEdit?"org":"player");render();return}
   if(a==="helpfor"){ui.helpFor=t.dataset.k;render();return}
   if(a==="jump"){const el=document.getElementById(t.dataset.k);if(el){el.scrollIntoView({behavior:"smooth",block:"start"});el.classList.add("glow");setTimeout(()=>el.classList.remove("glow"),1800)}return}
@@ -1759,7 +1806,7 @@ document.addEventListener("click",e=>{
     case "pendno":{const x=(S.pending||[])[+t.dataset.i];if(!x)break;
       mutate(s=>{s.pending=s.pending.filter(y=>!(y.tok===x.tok&&y.pid===x.pid))});toast("❌ Ignored");break}
     case "menugo":ui.tab="today";ui.quiz={mode:"avail",a:me()};render();window.scrollTo({top:0});break;
-    case "mnpick":mutate(s=>{const q=pBy(id);if(t.dataset.side)q.side=t.dataset.side;else if(t.dataset.g)q.g=t.dataset.g;else if(q.rsvp&&q.rsvp.date===s.date)q.rsvp.menu=setPick(q.rsvp.menu,+t.dataset.i,t.dataset.v)});break;
+    case "mnpick":mutate(s=>{const q=pBy(id);if(t.dataset.side){if(q.rsvp&&q.rsvp.date===s.date)q.rsvp.sides=setSide(q.rsvp.sides,+t.dataset.i,t.dataset.side)}else if(t.dataset.g)q.g=t.dataset.g;else if(q.rsvp&&q.rsvp.date===s.date)q.rsvp.menu=setPick(q.rsvp.menu,+t.dataset.i,t.dataset.v)});break;
     case "dorsvp":{const k=t.dataset.v;if(k!=="in"&&k!=="warm"&&lockedIn(id))break;ui.sheet=null;
       if(k==="none")setRsvp(id,null);else if(k==="reserve")setRsvp(id,"reserve");else if(k==="in"||k==="warm")setRsvp(id,"yes",{warm:k==="warm"});else setRsvp(id,"no",{reason:k});
       if(ui.sheet===null)render();break}
@@ -1825,7 +1872,7 @@ function start(data){
   setInterval(()=>{if(!ui.sheet&&!(document.activeElement&&document.activeElement.matches("input,textarea")))render()},30000);
   chatTrust().then(()=>{if(PUBLIC&&phoneOwner())render();loadChat()});setInterval(()=>{if(!document.hidden)loadChat()},20000);
   if(PUBLIC){canEdit=false;preview=false;render();
-    try{if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"})}catch(e){}
+    try{if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(()=>pushInit())}catch(e){}
     // phones keep apps open in the background: come back after a minute or more and it reloads the latest version
     let hiddenAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>60000&&!ui.quiz)location.reload()});
     setInterval(()=>{if(!document.hidden&&!ui.quiz&&!ui.sheet&&!chat.draft)location.reload()},15*60000);
@@ -1835,11 +1882,15 @@ function start(data){
   if(!c||!c.use){canEdit=true;preview=true;render();return}
   (async()=>{
     try{
-      art=await c.use("artifact");const u=await c.use("user");
-      if(art){preview=false;canEdit=u?(!!(await u.canEdit())||!!(await u.isOwner())):true} // phone viewers may not tell who is looking: the page is private (owner + invited editors only), and a non-writer's first save turns it to View only
+      try{art=await c.use("artifact")}catch(e){art=null;ui.diag="artErr "+(e&&e.code||e)}
+      let u=null;try{u=await c.use("user")}catch(e){ui.diag=(ui.diag||"")+" userErr "+(e&&e.code||e)}
+      if(art){preview=false;let ok=true; // the page is private (owner + invited editors only); only a clear "not an editor" answer turns admin off
+        if(u){try{const a=await u.canEdit(),b=await u.isOwner();ok=!(a===false&&b===false);ui.diag=(ui.diag||"")+" edit "+a+" owner "+b}catch(e){ok=true;ui.diag=(ui.diag||"")+" chkErr"}}
+        canEdit=ok}
       else{canEdit=true;preview=true}
+      ui.diag=(ui.diag||"")+" art "+!!art+" user "+!!u;
       if(fromInbox&&canEdit&&art){save();toast("📥 "+fromInbox+" new answer"+(fromInbox>1?"s":"")+(pendingAdded?" – "+pendingAdded+" from new phones to check 🔒":""))}
-    }catch(err){canEdit=false}
+    }catch(err){canEdit=true;preview=true}
     render();
   })();
 }
