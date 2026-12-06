@@ -625,7 +625,7 @@ function render(){
   '<header class="band gut"><div class="col">'+
     '<div class="brand">'+LOGO+'<div style="min-width:0"><div class="eyebrow">'+esc(S.club)+' · '+esc(S.group)+'</div>'+
     '<h1><span class="h-sat">Saturday</span><span class="h-smash">Smash!</span></h1></div></div>'+
-    '<div class="board"><span class="chip">'+fmtD(S.date)+' · '+hhmm(mins(S.start))+'–'+hhmm(mins(S.start)+S.rounds*S.roundMins)+'</span>'+(wx()?'<span class="chip" title="Forecast for Kingswood, updated '+esc(wx().at||"")+'">'+esc(wx().text)+'</span>':'')+when+'<button class="helpbtn" data-act="help">Help</button>'+(canEdit&&!PUBLIC?'<span class="adminchip">🔒 Admin view</span>':'')+'</div>'+
+    '<div class="board"><span class="chip">'+fmtD(S.date)+' · '+hhmm(mins(S.start))+'–'+hhmm(mins(S.start)+S.rounds*S.roundMins)+'</span>'+(wx()?'<span class="chip" title="Forecast for Kingswood, updated '+esc(wx().at||"")+'">'+esc(wx().text)+'</span>':'')+when+'<button class="helpbtn" data-act="help">Help</button>'+(canEdit&&!PUBLIC?'<span class="adminchip">🔒 Admin view</span>':PUBLIC&&ADMIN_PIDS.includes(meId())&&myPhoneOk()?'<a class="adminchip" style="text-decoration:none" href="https://claude.ai/artifact/U61HsJerQfkcQrnx6FDvpw" target="_blank" rel="noopener">🔒 Admin – open admin view</a>':'')+'</div>'+
   '</div></header>'+
   '<nav class="tabs gut" aria-label="Sections"><div class="col">'+tabs.map(([k,l])=>'<button class="tab" role="tab" aria-selected="'+(ui.tab===k)+'" data-act="tab" data-k="'+k+'">'+l+'</button>').join("")+
     '<span class="save" id="savestate">'+esc(ui.save||(PUBLIC?"":canEdit?(preview?"Preview – not saved":""):"View only"))+'</span></div></nav>'+
