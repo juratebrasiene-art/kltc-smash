@@ -938,7 +938,7 @@ function vSheet(){
   }else if(sh.type==="finish"){
     const res=dayResults(S.oop,S.date);const r=rank(res);
     inner='<h3>Finish '+fmtD(S.date)+'?</h3><p class="sub">'+(r.length?'Player of the day will be <b style="color:var(--ink)">'+esc(nm(r[0][0]))+'</b> on '+r[0][1].pts+' pts.':'No scores entered – everyone still gets their Saturday counted for streaks.')+
-      ' Points go on the season ladder and the page moves on to '+fmtD(iso(new Date(dOf(S.date).getTime()+7*864e5)))+' with everyone back In.</p>'+
+      ' Points go on the season ladder and the page moves on to '+fmtD(iso(new Date(dOf(S.date).getTime()+7*864e5)))+' – everyone starts again as not answered.</p>'+
       '<div class="row" style="margin-top:16px"><button class="btn ball" data-act="finish">Crown them 👑</button><button class="btn ghost" data-act="close">Not yet</button></div>';
   }else if(sh.type==="rsvp"){const p=pBy(sh.id),cur=rsvp(p),r=p.rsvp||{};
     const on=k=>k==="none"?!cur:k==="reserve"?cur==="reserve":k==="in"?cur==="yes"&&!r.warm:k==="warm"?cur==="yes"&&!!r.warm:cur==="no"&&r.reason===k;
