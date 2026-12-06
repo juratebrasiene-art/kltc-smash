@@ -1,5 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta property="og:title" content="Saturday Smash 🎾 KLTC"><meta property="og:description" content="Order of play, player cards and the Saturday ladder. What kind of player are you?"><meta property="og:image" content="https://juratebrasiene-art.github.io/kltc-smash/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://juratebrasiene-art.github.io/kltc-smash/"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="app-180.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1f5d46"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sat Smash"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
-<title>KLTC Saturday Smash</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta property="og:title" content="Saturday Smash 🎾 KLTC"><meta property="og:description" content="Order of play, player cards and the Saturday ladder. What kind of player are you?"><meta property="og:image" content="https://juratebrasiene-art.github.io/kltc-smash/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://juratebrasiene-art.github.io/kltc-smash/"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="app-180.png"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1f5d46"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Sat Smash"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>KLTC Saturday Smash</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&amp;family=Figtree:wght@400;500;600;700&amp;display=swap">
 <style id="tpl-style">
@@ -470,6 +469,8 @@ main{padding-bottom:110px}
 .rbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.rbtn{border:2px solid var(--line);background:var(--surface);border-radius:14px;min-height:50px;font-size:17px;font-weight:800;color:var(--ink)}
 .rbtn.won{background:var(--ball);border-color:var(--ball);color:var(--ball-ink)}.rbtn.lost{background:#16241D;border-color:#16241D;color:#fff}
 .rdone{margin-top:8px;font-size:16px;font-weight:600}.rdone.warn{color:var(--clay)}
+input.csc{width:62px!important;min-width:0;padding:5px 6px!important;border:0!important;border-radius:9px!important;background:#16241D!important;color:var(--ball)!important;font:900 20px var(--display)!important;text-align:center}
+input.csc::placeholder{color:#b9c79a;opacity:1}
 </style>
 <div id="app"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
@@ -848,7 +849,7 @@ function vToday(){
         const d=ui.flip?' flip" style="animation-delay:'+(k++*45)+'ms':'';
         const kl=kindLabel(c);
         html+='<div class="court2'+d+'"><div class="cn2">'+(ci+1)+'</div><div class="cbody">'+(kl?'<div class="ck">'+esc(kl[1])+'</div>':'')+'<div class="tm'+(aw?' win':'')+'">'+team(c.a,"a")+'</div><div class="tm b'+(bw?' win':'')+'">'+team(c.b,"b")+'</div></div>'+
-          (S.oop&&canEdit?'<input class="score csc" id="sc-'+ri+'-'+ci+'" type="text" inputmode="numeric" placeholder="'+(rp0?(rp0.disputed?'?':rp0.a==='draw'?'Draw':rp0.a==='won'?'Top':'Btm'):'6-4')+'" aria-label="Score round '+(ri+1)+' court '+(ci+1)+'" value="'+esc(c.score)+'" data-act="score" data-r="'+ri+'" data-c="'+ci+'">':
+          (S.oop&&canEdit?'<input class="score csc" id="sc-'+ri+'-'+ci+'" type="text" inputmode="numeric" placeholder="'+(rp0?(rp0.disputed?'?':rp0.a==='draw'?'D':'✓'):'6-4')+'" aria-label="Score round '+(ri+1)+' court '+(ci+1)+'" value="'+esc(c.score)+'" data-act="score" data-r="'+ri+'" data-c="'+ci+'">':
             (c.score?'<span class="csc">'+esc(c.score)+'</span>':rp0?'<span class="csc">'+(rp0.disputed?'?':rp0.a==='draw'?'Draw':'✓')+'</span>':''))+'</div>';
       });
       if(rd.rest.length)html+='<p class="rest2">Sitting out: '+rd.rest.map(id=>esc(first(id))).join(", ")+' – back next session</p>';
@@ -2114,5 +2115,4 @@ if(hot&&hot.snapshot)hot.snapshot(()=>({tab:ui.tab}));
 if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
 })();
 </script>
-
 </body></html>
